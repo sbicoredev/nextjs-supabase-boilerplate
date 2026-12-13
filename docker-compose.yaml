@@ -44,7 +44,7 @@ services:
 
   valkey:
     container_name: ${APP_PREFIX:-nextjs-boilerplate}-valkey
-    image: valkey/valkey:9.2.0-alpine
+    image: valkey/valkey:9.2.2-alpine
     healthcheck:
       test: [ "CMD-SHELL", "valkey-cli ping | grep -q PONG || exit 1" ]
       interval: 10s
