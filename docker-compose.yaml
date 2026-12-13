@@ -1,0 +1,83 @@
+# Supporting services for the app: Redis for rate limiting. Postgres, Auth,
+# Storage and mail come from the Supabase CLI (`pnpm supabase:start`), not from
+# this file.
+#
+#   docker compose up -d                       # Redis + REST shim only
+#   docker compose --profile app up -d --build # ... and the app image too
+#
+# The `app` profile expects the Supabase stack to be running on the host and the
+# database role to be set up (see README, "Run the image").
+services:
+  app:
+    container_name: ${APP_PREFIX:-nextjs-boilerplate}-app
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Inlined into the client bundle at build time (see Dockerfile).
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+        NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-Acme}
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Inside the container 127.0.0.1 is the container itself. Point at the
+      # Supabase stack on the host instead. Set DOCKER_DATABASE_URL in .env, for
+      # example postgresql://app_server:<password>@host.docker.internal:54322/postgres
+      SUPABASE_URL: ${DOCKER_SUPABASE_URL:-http://host.docker.internal:54321}
+      DATABASE_URL: ${DOCKER_DATABASE_URL:-}
+      UPSTASH_REDIS_REST_URL: http://redis-http-proxy:80
+      UPSTASH_REDIS_REST_TOKEN: ${SRH_TOKEN:-local-dev-token-not-for-production}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    ports:
+      - 3000:3000
+    depends_on:
+      valkey:
+        condition: service_healthy
+      redis-http-proxy:
+        condition: service_started
+    networks:
+      - backend
+    profiles:
+      - app # `docker compose up` (no profile) starts only the Redis services.
+
+  valkey:
+    container_name: ${APP_PREFIX:-nextjs-boilerplate}-valkey
+    image: valkey/valkey:9.2.0-alpine
+    healthcheck:
+      test: [ "CMD-SHELL", "valkey-cli ping | grep -q PONG || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+    ports:
+      - 127.0.0.1:${REDIS_PORT:-6379}:6379
+    networks:
+      - backend
+
+  # @upstash/ratelimit's client speaks Upstash's REST API over HTTPS,
+  # not the raw Redis protocol: this shim puts a small REST server in
+  # front of the `valkey` service above so the exact same
+  # src/server/rate-limit code works unchanged against local Redis.
+  # https://github.com/hiett/serverless-redis-http
+  redis-http-proxy:
+    container_name: ${APP_PREFIX:-nextjs-boilerplate}-redis-http-proxy
+    image: hiett/serverless-redis-http:0.0.10
+    depends_on:
+      valkey:
+        condition: service_healthy
+    environment:
+      SRH_MODE: env
+      SRH_TOKEN: ${SRH_TOKEN:-local-dev-token-not-for-production}
+      SRH_CONNECTION_STRING: redis://valkey:6379
+    restart: unless-stopped
+    ports:
+      - 127.0.0.1:${REDIS_PROXY_PORT:-8079}:80
+    networks:
+      - backend
+
+networks:
+  backend:
+    driver: bridge

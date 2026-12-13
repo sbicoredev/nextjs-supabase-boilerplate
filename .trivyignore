@@ -1,0 +1,9 @@
+# Trivy ignore list, read automatically by the CI scan (docker-scan job).
+#
+# The gate already skips vulnerabilities that have no fix yet
+# (`ignore-unfixed`), so this file is only for a FIXED HIGH/CRITICAL finding
+# you have decided to accept. One CVE id per line, always with a reason and a
+# review date, for example:
+#
+#   # Not reachable: we never parse untrusted XML. Revisit 2027-03-01.
+#   CVE-2026-12345

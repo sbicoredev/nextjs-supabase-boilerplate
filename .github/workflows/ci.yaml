@@ -1,0 +1,352 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+    # `v1.2.3` tags publish the semver image tags (see docker-publish).
+    tags: [ "v*.*.*" ]
+  pull_request:
+    branches: [ main ]
+
+# Cancel superseded runs of the same branch/PR.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "26.15.0"
+  PNPM_VERSION: "12.29.0"
+
+jobs:
+  quality:
+    name: Typecheck, lint, unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm ${{ env.PNPM_VERSION }}
+        uses: pnpm/action-setup@8912a9102ac27614460f54aedde9e1e7f9aec20d # v6.0.5
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Use Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Lint check
+        run: pnpm run lint
+
+      - name: Unit Tests
+        run: pnpm run test
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm ${{ env.PNPM_VERSION }}
+        uses: pnpm/action-setup@8912a9102ac27614460f54aedde9e1e7f9aec20d # v6.0.5
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Use Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+
+      - name: Cache Next.js build
+        uses: actions/cache@v5
+        with:
+          path: .next/cache
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('src/**', 'public/**', 'next.config.ts') }}
+          restore-keys: ${{ runner.os }}-nextjs-${{ hashFiles('pnpm-lock.yaml') }}-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Real env vars aren't available (and shouldn't be) for a generic PR
+      # check — SKIP_ENV_VALIDATION bypasses the t3-env schema, the same way
+      # the Dockerfile does, so this only verifies the build itself succeeds.
+      - name: Build
+        run: pnpm build
+        env:
+          SKIP_ENV_VALIDATION: "1"
+
+  # UNVERIFIED: written without being able to run it (no Docker where it was
+  # authored). The first run on GitHub is the real test; see docs/operations/ci-cd.md.
+  database-and-e2e:
+    name: Database tests (pgTAP) and end-to-end (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [ quality ]
+    env:
+      SUPABASE_CLI_VERSION: "3.6.0"
+      NODE_ENV: production
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_PUBLIC_APP_NAME: Acme
+      # Rate limiting needs Redis; e2e does not exercise it.
+      RATE_LIMIT_ENABLED: "false"
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm ${{ env.PNPM_VERSION }}
+        uses: pnpm/action-setup@8912a9102ac27614460f54aedde9e1e7f9aec20d # v6.0.5
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Use Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Applies supabase/migrations and starts Auth, Storage and the mail
+      # catcher. The CLI binary is the one pinned in package.json.
+      - name: Start the local Supabase stack
+        run: pnpm exec supabase start
+
+      - name: Database tests (pgTAP)
+        run: pnpm db:test
+
+      # Write .env for the app and the e2e helpers from the running stack. The
+      # variable names printed by `supabase status -o env` are checked below,
+      # so a rename in a future CLI fails here and not in a confusing way later.
+      - name: Configure the app against the stack
+        run: |
+          set -euo pipefail
+          pnpm exec supabase status -o env > "$RUNNER_TEMP/supabase.env"
+          # shellcheck disable=SC1090
+          set -a; . "$RUNNER_TEMP/supabase.env"; set +a
+          case "${PUBLISHABLE_KEY:-}" in sb_publishable_*) ;; *) echo "No publishable key in 'supabase status -o env'"; exit 1;; esac
+          case "${SECRET_KEY:-}" in sb_secret_*) ;; *) echo "No secret key in 'supabase status -o env'"; exit 1;; esac
+          echo "::add-mask::$SECRET_KEY"
+          APP_DB_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$APP_DB_PASSWORD"
+          {
+            echo "SUPABASE_URL=http://127.0.0.1:54321"
+            echo "SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
+            echo "SUPABASE_SECRET_KEY=$SECRET_KEY"
+            echo "DATABASE_URL=postgresql://app_server:${APP_DB_PASSWORD}@127.0.0.1:54322/postgres"
+            echo "DIRECT_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+          } >> .env
+          APP_DB_PASSWORD="$APP_DB_PASSWORD" pnpm db:app-password
+
+      - name: Build (with real env validation)
+        run: pnpm build
+
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      # playwright.config.ts starts `pnpm start` itself and waits for /api/health.
+      - name: Run Playwright tests
+        run: pnpm test:e2e
+
+      - name: Stop the stack
+        if: ${{ always() }}
+        run: pnpm exec supabase stop --no-backup
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+  # Builds each image once, then scans it with Trivy. Runs on every push and
+  # PR. This job deliberately holds NO registry credentials: it is the one
+  # that runs third-party scanner code. Publishing is a separate job below.
+  docker-scan:
+    name: Docker build and Trivy scan (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: [ quality ]
+    permissions:
+      contents: read
+      # Only to upload SARIF to the Security tab (code scanning).
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: app
+            target: runner
+    env:
+      SCAN_TAG: local/nextjs-boilerplate-${{ matrix.image }}:scan
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # Same build args as docker-publish, so the layers come from the cache.
+      # NEXT_PUBLIC_* are baked into the client bundle at build time: set the
+      # repository variables of the same name for a real deployment URL.
+      - name: Build ${{ matrix.image }} image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: ${{ matrix.target }}
+          load: true
+          push: false
+          provenance: false
+          tags: ${{ env.SCAN_TAG }}
+          build-args: |
+            NEXT_PUBLIC_APP_URL=${{ vars.NEXT_PUBLIC_APP_URL || 'http://localhost:3000' }}
+            NEXT_PUBLIC_APP_NAME=${{ vars.NEXT_PUBLIC_APP_NAME || 'Acme' }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+      # SARIF first and never failing, so findings reach the Security tab even
+      # when the gate step below fails the job. Same filter as the gate.
+      #
+      # Pinned to a full commit SHA on purpose: in March 2026 attackers
+      # force-pushed 76 of 77 aquasecurity/trivy-action tags to malicious code
+      # (https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23).
+      # v0.36.0 is an immutable release. Verify the SHA yourself before
+      # trusting it (`git ls-remote https://github.com/aquasecurity/trivy-action v0.36.0`)
+      # and update it deliberately, never to a moving tag.
+      - name: Trivy scan (SARIF report)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.SCAN_TAG }}
+          scanners: vuln
+          format: sarif
+          output: trivy-${{ matrix.image }}.sarif
+          severity: HIGH,CRITICAL
+          limit-severities-for-sarif: true
+          ignore-unfixed: true
+          exit-code: "0"
+
+      - name: Upload SARIF to the Security tab
+        # Fork PRs get a read-only token, which cannot upload. A private repo
+        # without GitHub Advanced Security rejects the upload; that must not
+        # fail the build, the log table below still shows every finding.
+        if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-${{ matrix.image }}.sarif
+          category: trivy-${{ matrix.image }}
+
+      # The gate: fails the job on HIGH/CRITICAL vulnerabilities that already
+      # have a fix. Unfixed ones are not shown; accept a specific CVE with a
+      # reason in .trivyignore.
+      - name: Trivy scan (gate)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.SCAN_TAG }}
+          scanners: vuln
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+  # Pushes the app image to GitHub Container Registry (GitHub Packages), only
+  # after the scan passed and only for pushes to main or a v*.*.* tag. Pull
+  # requests never publish.
+  docker-publish:
+    name: Publish ${{ matrix.image }} image to GHCR
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: [ docker-scan ]
+    if: ${{ github.event_name == 'push' }}
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: app
+            target: runner
+            suffix: ""
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # main      -> latest, sha-<short>
+      # v1.2.3    -> 1.2.3, 1.2, sha-<short>
+      # (the image name is lower-cased by the action)
+      - name: Image tags and labels
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}${{ matrix.suffix }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,format=short
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      # Same inputs as the scanned build, so this is served from the cache.
+      - name: Build and push ${{ matrix.image }} image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: ${{ matrix.target }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            NEXT_PUBLIC_APP_URL=${{ vars.NEXT_PUBLIC_APP_URL || 'http://localhost:3000' }}
+            NEXT_PUBLIC_APP_NAME=${{ vars.NEXT_PUBLIC_APP_NAME || 'Acme' }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm ${{ env.PNPM_VERSION }}
+        uses: pnpm/action-setup@8912a9102ac27614460f54aedde9e1e7f9aec20d # v6.0.5
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Use Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # Production dependencies only; fails on high/critical advisories.
+      - name: Audit
+        run: pnpm audit --prod --audit-level high

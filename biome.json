@@ -1,0 +1,129 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "extends": [
+    "ultracite/biome/core",
+    "ultracite/biome/react",
+    "ultracite/biome/next"
+  ],
+  "files": {
+    "ignoreUnknown": true,
+    "includes": [
+      "!node_modules",
+      "!.next",
+      "!dist",
+      "!build",
+      "!public",
+      "!supabase/migrations/meta",
+      "!supabase/templates",
+      "!supabase/.temp"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 80,
+    "lineEnding": "lf"
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "tailwind": {
+    "stylesheet": "./src/styles/globals.css",
+    "attributes": ["class", "className", "tw"],
+    "mergeFunctions": [
+      "clsx",
+      "tw",
+      "twMerge",
+      "twJoin",
+      "cn",
+      "cc",
+      "cnb",
+      "ctl"
+    ],
+    "variantFunctions": ["cva", "tv"]
+  },
+  "linter": {
+    "rules": {
+      "style": {
+        "noNestedTernary": "off",
+        "noExcessiveClassesPerFile": "off",
+        "useConsistentTypeDefinitions": "off",
+        "useNamedCaptureGroup": "off"
+      },
+      "performance": {
+        "noBarrelFile": "warn",
+        "noJsxPropsBind": "warn",
+        "noNamespaceImport": "warn"
+      },
+      "complexity": {
+        "noExcessiveCognitiveComplexity": "warn",
+        "noForEach": "off"
+      },
+      "suspicious": {
+        "noArrayIndexKey": "warn",
+        "noDocumentCookie": "warn",
+        "noLeakedRender": "warn",
+        "noShadow": "warn"
+      },
+      "correctness": {
+        "useExhaustiveDependencies": "warn"
+      },
+      "nursery": {
+        "useTailwindSortedClasses": {
+          "level": "warn",
+          "fix": "safe"
+        }
+      },
+      "a11y": {
+        "noLabelWithoutControl": "off",
+        "noNoninteractiveElementInteractions": "warn",
+        "useAriaPropsForRole": "warn",
+        "useFocusableInteractive": "warn",
+        "useKeyWithClickEvents": "warn",
+        "useSemanticElements": "warn"
+      }
+    }
+  },
+  "assist": {
+    "actions": {
+      "source": {
+        "useSortedKeys": "off",
+        "useSortedPackageJson": "off",
+        "useSortedInterfaceMembers": "off",
+        "organizeImports": {
+          "level": "on",
+          "options": {
+            "groups": [
+              [":BUN:", ":NODE:", ":URL:"],
+              ":BLANK_LINE:",
+              ":PACKAGE_WITH_PROTOCOL:",
+              ":PACKAGE:",
+              ":BLANK_LINE:",
+              ":ALIAS:",
+              ["~/**", "@/**"],
+              ":BLANK_LINE:",
+              ":PATH:",
+              ":BLANK_LINE:"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["e2e/**", "scripts/**"],
+      "linter": {
+        "rules": {
+          "performance": {
+            "useTopLevelRegex": "off",
+            "noAwaitInLoops": "off"
+          }
+        }
+      }
+    }
+  ]
+}

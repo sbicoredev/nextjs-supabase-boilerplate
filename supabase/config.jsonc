@@ -1,0 +1,114 @@
+// Local Supabase stack, and the reference for your hosted project's settings.
+// Omitted keys keep the CLI defaults. https://supabase.com/docs/guides/local-development/cli/config
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "nextjs-supabase-boilerplate",
+
+  "api": {
+    "enabled": true,
+    "port": 54321,
+    // Never add "app" or "private" here: that would expose them over REST/GraphQL.
+    "schemas": ["public", "graphql_public"],
+    "max_rows": 1000
+  },
+
+  "db": {
+    "port": 54322,
+    "shadow_port": 54320,
+    "major_version": 17,
+    "migrations": { "enabled": true },
+    "seed": { "enabled": false } // the admin account is created by `pnpm db:seed`
+  },
+
+  "realtime": { "enabled": false },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false },
+  "studio": { "enabled": true, "port": 54323 },
+  "local_smtp": { "enabled": true, "port": 54324 }, // Mailpit
+
+  // Buckets and their policies are created by the migrations.
+  "storage": { "enabled": true, "file_size_limit": "5MiB" },
+
+  "auth": {
+    "enabled": true,
+    "site_url": "http://localhost:3000",
+    "additional_redirect_urls": ["http://localhost:3000/auth/callback**"],
+    "jwt_expiry": 3600,
+    "enable_refresh_token_rotation": true,
+    "refresh_token_reuse_interval": 10,
+    "enable_signup": true,
+    "enable_anonymous_sign_ins": false,
+    "enable_manual_linking": false,
+    "minimum_password_length": 8,
+    "password_requirements": "lower_upper_letters_digits",
+
+    // Absolute session lifetime, 7 days from sign-in. The database enforces the
+    // same limit regardless (private.session_max_age() in the migrations), so
+    // keep the two equal. On a hosted project this setting needs a Pro plan or
+    // above; the database limit works on every plan.
+    "sessions": { "timebox": "168h" },
+
+    "rate_limit": {
+      "email_sent": 30,
+      "token_refresh": 150,
+      "sign_in_sign_ups": 30,
+      "token_verifications": 30
+    },
+
+    "email": {
+      "enabled": true,
+      "enable_confirmations": true,
+      // Codes to BOTH the old and new address before an email change applies.
+      "double_confirm_changes": true,
+      "secure_password_change": true,
+      "require_current_password": true,
+      "max_frequency": "60s",
+      "otp_length": 6,
+      "otp_expiry": 300,
+      // Every template must show {{ .Token }}: the app asks for codes, not links.
+      "template": {
+        "confirmation": {
+          "subject": "Verify your email",
+          "content_path": "./supabase/templates/confirmation.html"
+        },
+        "recovery": {
+          "subject": "Reset your password",
+          "content_path": "./supabase/templates/recovery.html"
+        },
+        "email_change": {
+          "subject": "Confirm your email change",
+          "content_path": "./supabase/templates/email_change.html"
+        }
+      },
+      "notification": {
+        "password_changed": {
+          "enabled": true,
+          "subject": "Your password was changed",
+          "content_path": "./supabase/templates/password_changed_notification.html"
+        },
+        "email_changed": {
+          "enabled": true,
+          "subject": "Your email address was changed",
+          "content_path": "./supabase/templates/email_changed_notification.html"
+        }
+      }
+    },
+
+    "sms": { "enabled": false, "enable_confirmations": false },
+
+    // To enable: set "enabled": true, export the two variables before
+    // `supabase start`, and list the provider in AUTH_OAUTH_PROVIDERS.
+    "external": {
+      "google": {
+        "enabled": false,
+        "client_id": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)",
+        "secret": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
+      },
+      "github": {
+        "enabled": false,
+        "client_id": "env(SUPABASE_AUTH_EXTERNAL_GITHUB_CLIENT_ID)",
+        "secret": "env(SUPABASE_AUTH_EXTERNAL_GITHUB_SECRET)"
+      }
+    }
+  }
+}
