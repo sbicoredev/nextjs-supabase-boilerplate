@@ -1,74 +1,74 @@
 # Code conventions
 
-The rules this codebase follows and the reasoning behind them. Most are enforced
-by TypeScript and Biome; the rest are by review.
+The rules this codebase follows, and the reasoning behind them. TypeScript and Biome
+enforce most of them, and code review covers the rest.
 
 ## Tooling
 
-- **Formatter and linter**: Biome through [Ultracite](https://www.ultracite.ai).
-  `pnpm lint` checks, `pnpm lint:fix` repairs. 2 spaces, 80 columns, LF.
-- **TypeScript**: strict mode plus `noUncheckedIndexedAccess`,
-  `noUnusedLocals`, `noUnusedParameters`, `noImplicitReturns` and more. Treat the
-  type checker as a reviewer. See
+- **Formatter and linter:** Biome through [Ultracite](https://www.ultracite.ai).
+  `pnpm lint` checks and `pnpm lint:fix` repairs. It uses 2 spaces, 80 columns and
+  LF.
+- **TypeScript:** strict mode plus `noUncheckedIndexedAccess`, `noUnusedLocals`,
+  `noUnusedParameters`, `noImplicitReturns` and more. Treat the type checker as a
+  reviewer. See
   [Configuration files](../reference/configuration-files.md#typescript-tsconfigjson).
-- **Imports are ordered automatically**: Node and URL imports, packages, `~/`
-  aliases, relative paths, with blank lines between groups.
+- **Imports** are ordered automatically: Node and URL imports, packages, `~/`
+  aliases, then relative paths, with blank lines between groups.
 
 ## Structure
 
-- **Feature folders** under `src/features`, with the same internal layout every
+- **Feature folders** live under `src/features`, with the same internal layout every
   time. See [Project structure](../getting-started/project-structure.md).
-- **Thin routes.** `src/app` contains routing, metadata and guards. Logic goes in
+- **Routes stay thin.** `src/app` contains routing, metadata and guards. Logic goes in
   services and hooks.
-- **Barrels are the public API of a feature**, are client-safe, and carry a
-  `biome-ignore` comment explaining that. Do not add barrels elsewhere.
+- **Barrels are the public API of a feature.** They're client-safe and carry a
+  `biome-ignore` comment explaining that. Don't add barrels elsewhere.
 - **Prefer deep imports for server code**: `~/features/x/server/x-service`.
-- **Path aliases** instead of long relative paths across folders.
+- **Use path aliases** instead of long relative paths across folders.
 
 ## Server code
 
 1. Start modules that must not reach the browser with `import "server-only"`.
 2. The user's id comes from `ctx.user.id`. No `userId` in input schemas.
 3. Repositories take the owner id as a parameter and use it in every `WHERE`.
-4. Validate all action input with Zod. Put schemas in `schemas.ts`.
-5. Throw `ActionError` for expected failures with a user-safe message; let
-   everything else bubble so it is reported and masked.
+4. Validate all action input with Zod, and put the schemas in `schemas.ts`.
+5. Throw `ActionError` for expected failures with a user-safe message. Let everything
+   else bubble up so it's reported and masked.
 6. Every action has `.metadata({ actionName })`.
-7. Do not log secrets, inputs, OTPs or personal data. Log structured JSON.
+7. Don't log secrets, inputs, OTPs or personal data. Log structured JSON.
 8. Read configuration from `serverEnv` / `clientEnv`, not `process.env`.
 9. Validate user-supplied redirect targets with `getSafeRedirectPath`.
-10. Do not decide security in `proxy.ts`. It is an optimisation and a redirect;
+10. Don't decide security in `proxy.ts`. It's an optimization and a redirect, and the
     real checks belong in guards and the action client.
 
-Code that runs at import time must not rely on environment schema defaults,
-because builds run with `SKIP_ENV_VALIDATION=1`. Create such objects lazily, as
+Code that runs at import time must not rely on environment schema defaults, because
+builds run with `SKIP_ENV_VALIDATION=1`. Create such objects lazily, as
 `src/server/rate-limit/policies.ts` does.
 
 ## Client code
 
 - Fetch and mutate with TanStack Query hooks that call actions. Turn `serverError`
   into a thrown `Error` so the global toast fires.
-- Use `meta: { skipGlobalHandler: true }` for background polling that should not
+- Use `meta: { skipGlobalHandler: true }` for background polling that shouldn't
   toast.
 - Put request-scoped state (cookies, headers) only in route-group layouts that
   already need it. The root layout stays free of `cookies()` and `headers()`.
 - Use logical Tailwind utilities (`ms-*`, `me-*`, `ps-*`) so RTL works.
-- Class names are sorted by Biome's Tailwind rule. Use `cn()` to merge.
-- shadcn components in `src/shared/components/ui` are generated; customise them
-  sparingly and note it in the PR.
+- Biome's Tailwind rule sorts class names. Use `cn()` to merge them.
+- The shadcn components in `src/shared/components/ui` are generated. Customize them
+  sparingly and mention it in the PR.
 
 ## Tests
 
-- Unit tests next to the code, named `*.test.ts(x)`.
+- Put unit tests next to the code, named `*.test.ts(x)`.
 - Extract pure logic so it can be tested without mocks.
 - Use stable selectors in e2e tests. See [Testing](../guides/testing.md).
 
 ## Comments
 
 Comments explain **why**, not what. The codebase has long comments on security and
-rendering decisions (why the CSP is static, why the proxy is not a security gate,
-why limiters are lazy). Keep that habit and update the comment when the reason
-changes.
+rendering decisions (why the CSP is static, why the proxy isn't a security gate, why
+limiters are lazy). Keep that habit, and update the comment when the reason changes.
 
 ## Naming
 
@@ -85,5 +85,5 @@ changes.
 
 ## Biome suppressions
 
-Where a rule is knowingly broken, use `// biome-ignore <rule>: <reason>` with a
-real reason, not "explain". Prefer fixing the code.
+When you knowingly break a rule, use `// biome-ignore <rule>: <reason>` with a real
+reason, not "explain". Prefer fixing the code.

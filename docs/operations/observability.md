@@ -1,12 +1,27 @@
 # Observability
 
-The template does not bundle a monitoring vendor. It provides single hook points
-so you can add one in minutes.
+The template doesn't bundle a monitoring vendor. It gives you single hook points, so
+you can add one in a few minutes.
 
 ## Error reporting
 
-`reportError(error, context?)` in `src/shared/lib/error-reporter.ts` is the one
-entry point for errors. It is called by:
+`reportError(error, context?)` in `src/shared/lib/error-reporter.ts` is the one entry
+point for errors.
+
+```mermaid
+flowchart LR
+  A["Server actions<br/>handleServerError"] --> R
+  RQ["onRequestError<br/>instrumentation.ts"] --> R
+  RL["Rate limiting"] --> R
+  DB["Database pool"] --> R
+  O["Sessions, avatars,<br/>auth flows"] --> R
+  EB["Error boundaries<br/>in the browser"] --> R
+  R["reportError()"] --> D["Development:<br/>console.error"]
+  R --> J["Other environments:<br/>JSON line on stderr"]
+  R -.->|"you add"| T["Your error tracker"]
+```
+
+These are the callers:
 
 | Caller                                                       | Context added                                                  |
 | ------------------------------------------------------------ | -------------------------------------------------------------- |
@@ -22,19 +37,19 @@ entry point for errors. It is called by:
 Error boundaries are Client Components, so for them `reportError` runs **in the
 user's browser** and writes to the browser console, not to your server logs. The
 `digest` lets you match a user's report to the server-side log entry for the same
-error. To collect boundary errors centrally you need a tracker that works in the
+error. To collect boundary errors centrally, you need a tracker that works in the
 browser.
 
-Behaviour:
+How it behaves:
 
-- **Development**: `console.error("[ErrorReporter]", message, payload)`.
-- **Other environments**: one JSON line on stderr:
-  `{"timestamp","level":"error","message","stack", ...context}`, which log
-  aggregators on most platforms parse automatically.
+- **Development:** `console.error("[ErrorReporter]", message, payload)`.
+- **Other environments:** one JSON line on stderr:
+  `{"timestamp","level":"error","message","stack", ...context}`. Log aggregators on
+  most platforms parse that automatically.
 
 ### Plug in an error tracker
 
-Edit the function. It is the only place to change:
+Edit the function. It's the only place you need to change:
 
 ```ts
 import * as Sentry from "@sentry/nextjs";
@@ -45,9 +60,9 @@ export function reportError(error: unknown, context?: Record<string, unknown>) {
 }
 ```
 
-Then allow the vendor's ingest domain in the CSP `connect-src`
-(see [Security](security.md#add-a-third-party-origin)) and add any DSN to the env
-schema and docs.
+Then allow the vendor's ingest domain in the CSP `connect-src` (see
+[Security](security.md#add-a-third-party-origin)) and add any DSN to the env schema
+and docs.
 
 ## Logs
 
@@ -57,42 +72,42 @@ schema and docs.
 | Error         | JSON on stderr (production)       | see above                                                |
 | Email         | `Email sent <message id>`         | no addresses or bodies                                   |
 
-Rules that keep logs safe:
+A few rules keep the logs safe:
 
 - Never log action inputs or results (passwords, OTPs, emails).
 - Never log recipient addresses or message bodies.
-- Do not include credentials in `reportError` context.
+- Don't include credentials in `reportError` context.
 
 ## Health
 
-`GET /api/health` is the readiness signal: `200` with `{"status":"ok"}` when the
-database answers, `503` otherwise. The Docker `HEALTHCHECK` calls it every 30
-seconds. See [Routes](../reference/routes.md#get-apihealth).
+`GET /api/health` is the readiness signal. It runs `select 1` as `app_server` and
+returns `200` with `{"status":"ok"}` when the database answers, and `503` otherwise.
+The Docker `HEALTHCHECK` calls it every 30 seconds. See
+[Routes](../reference/routes.md#get-apihealth).
+
+The endpoint is public and not rate limited, because monitors and orchestrators must
+always be able to reach it. One probe result is shared for 5 seconds per instance, so
+a flood of requests can't become a flood of queries. It doesn't check Supabase Auth
+or Redis.
 
 Suggested external monitors:
 
-- Uptime check on `/api/health`.
-- Alert on a rising count of `scope: "rate-limit"` errors: the Redis backend is
-  failing, and with the default fail-closed policy users are being rejected.
-- Alert on `scope: "db-pool"` and `scope: "session-expiry"` errors: the database is unreachable or the session functions are failing.
-- Alert on HTTP 429 and 503 rates from the proxy.
+- An uptime check on `/api/health`.
+- An alert on a rising count of `scope: "rate-limit"` errors. It means the Redis
+  backend is failing, and with the default fail-closed policy users are being
+  rejected.
+- An alert on `scope: "db-pool"` and `scope: "session-expiry"` errors. They mean the
+  database is unreachable or the session functions are failing.
+- An alert on HTTP 429 and 503 rates from the proxy.
 
 ## Startup checks
 
 Environment validation runs at boot and fails fast with a readable message. See
-[Environment variables](../reference/environment-variables.md). There is no
-mailer check: Supabase sends the emails, so watch its Auth logs and your SMTP
-provider instead.
-
-## Health endpoint
-
-`/api/health` runs `select 1` as `app_server` and returns `200` with
-`{"status":"ok"}` or `503`. It is public and not rate limited (monitors and
-orchestrators must always reach it), so one probe result is shared for 5 seconds
-per instance: a flood of requests cannot become a flood of queries. It does not
-check Supabase Auth or Redis.
+[Environment variables](../reference/environment-variables.md). There's no mailer
+check, because Supabase sends the emails. Watch its Auth logs and your SMTP provider
+instead.
 
 ## Metrics and tracing
 
-Not included. Next.js supports OpenTelemetry through `instrumentation.ts`; add the
-SDK registration in a `register()` function in `src/instrumentation.ts`.
+These aren't included. Next.js supports OpenTelemetry through `instrumentation.ts`.
+Add the SDK registration in a `register()` function in `src/instrumentation.ts`.

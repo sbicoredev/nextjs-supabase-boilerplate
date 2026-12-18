@@ -1,9 +1,9 @@
 # Makefile
 
-Shortcuts for everyday work. `package.json` scripts remain the source of truth for
-single commands; the `Makefile` wraps them and adds multi-step workflows such as
-first-time setup and a confirmed local database reset. See [Scripts](scripts.md)
-for the underlying pnpm commands.
+Shortcuts for everyday work. The `package.json` scripts remain the source of truth
+for single commands. The `Makefile` wraps them and adds multi-step workflows such as
+first-time setup and a confirmed local database reset. See [Scripts](scripts.md) for
+the underlying pnpm commands.
 
 ```bash
 make            # same as make help: lists every target
@@ -11,9 +11,9 @@ make setup      # first-time setup
 make dev
 ```
 
-Requirements: GNU make or the make 3.81 that ships with macOS, `bash`, pnpm, and
-Docker for the Supabase and Redis targets. Linux and macOS are supported. On
-Windows use WSL.
+You'll need GNU make (or the make 3.81 that ships with macOS), `bash`, pnpm, and
+Docker for the Supabase and Redis targets. Linux and macOS are supported. On Windows,
+use WSL.
 
 ## Workflows
 
@@ -25,9 +25,9 @@ Windows use WSL.
 | `e2e`      | `build`, then Playwright. Needs the Supabase stack running and a filled-in `.env`                                               |
 | `db-reset` | **Destructive.** Asks for confirmation, then `pnpm db:reset`. The `app_server` password is lost                                 |
 
-`make setup` cannot finish by itself: copy the two keys that `supabase start`
-prints into `.env`, then run `make db-app-password APP_DB_PASSWORD=<16+ characters>`
-(and put the same password in `DATABASE_URL`), `make db-seed` and `make dev`.
+`make setup` can't finish by itself. Copy the two keys that `supabase start` prints
+into `.env`, then run `make db-app-password APP_DB_PASSWORD=<16+ characters>` (and
+put the same password in `DATABASE_URL`), `make db-seed` and `make dev`.
 
 ## Targets
 
@@ -72,8 +72,8 @@ prints into `.env`, then run `make db-app-password APP_DB_PASSWORD=<16+ characte
 | `db-seed`         | `pnpm db:seed`: the local admin account                                    |
 | `db-reset`        | see Workflows. Prompts `[y/N]`; `CONFIRM=1` skips it                       |
 
-There is no Makefile target for `pnpm db:push` (hosted migrations). Run it by hand
-so it is never a side effect of something else.
+There's no Makefile target for `pnpm db:push` (hosted migrations). Run it by hand, so
+it never happens as a side effect of something else.
 
 ### Docker: Redis and images
 
@@ -88,9 +88,9 @@ so it is never a side effect of something else.
 | `docker-build`    | builds the app image with `NEXT_PUBLIC_*` build arguments                                                |
 | `docker-run`      | runs the image with `--env-file .env` on port 3000                                                       |
 
-`docker-run` passes `.env` literally; remove quotes from values first, and point
-`SUPABASE_URL`, `DATABASE_URL` and the Upstash URL at addresses reachable from
-inside the container. See [Docker](../operations/docker.md#environment-files).
+`docker-run` passes `.env` literally, so remove quotes from values first and point
+`SUPABASE_URL`, `DATABASE_URL` and the Upstash URL at addresses reachable from inside
+the container. See [Docker](../operations/docker.md#environment-files).
 
 ### Cleanup
 
@@ -101,7 +101,7 @@ inside the container. See [Docker](../operations/docker.md#environment-files).
 
 ## Variables
 
-Override on the command line (`make docker-build IMAGE=my-app`) or in the
+Override them on the command line (`make docker-build IMAGE=my-app`) or in the
 environment.
 
 | Variable               | Default                 | Used by                                                         |
@@ -116,14 +116,14 @@ environment.
 | `c`                    |                         | `ui-add`: component name                                        |
 | `s`                    | empty                   | `docker-logs`: service name                                     |
 
-`docker-build` differs from `pnpm docker:build`: the make target also forwards
-`NEXT_PUBLIC_APP_NAME` and tags the image `nextjs-boilerplate`, while the pnpm
-script forwards only `NEXT_PUBLIC_APP_URL` and tags `nextjs-supabase-boilerplate`.
+`docker-build` differs from `pnpm docker:build`. The make target also forwards
+`NEXT_PUBLIC_APP_NAME` and tags the image `nextjs-boilerplate`, while the pnpm script
+forwards only `NEXT_PUBLIC_APP_URL` and tags `nextjs-supabase-boilerplate`.
 
 ## Adding a target
 
 1. Add a `.PHONY: name` line and the rule. Indent recipe lines with a **tab**.
-2. Put a `## description` after the prerequisites. `make help` reads it.
+2. Put a `## description` after the prerequisites, because `make help` reads it.
 3. Group it under a `##@ Section` heading.
 4. If it wraps a pnpm script, call the script rather than copying its command.
 5. Add it to this page.

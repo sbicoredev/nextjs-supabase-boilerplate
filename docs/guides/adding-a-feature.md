@@ -2,12 +2,21 @@
 
 `src/features/notification` is a complete, working feature: schema, repository,
 service, actions, hooks and UI, with RLS and tests behind it. This guide walks
-through building a new user-owned feature in the same shape. The running example
-is a `bookmark` feature.
+through building a new user-owned feature in the same shape. The running example is
+a `bookmark` feature.
 
-Two things differ from a plain Next.js app, and the first steps are about them:
-the database is the authority (so a table is not finished until it has grants,
-RLS and a pgTAP test), and queries run as the signed-in user through `withRls`.
+Two things work differently from a plain Next.js app, and the first steps are about
+them. The database is the authority, so a table isn't finished until it has grants,
+RLS and a pgTAP test. And queries run as the signed-in user through `withRls`.
+
+```mermaid
+flowchart LR
+  T["1. Table<br/>db-schema.ts"] --> M["2. Migration<br/>grants and RLS"]
+  M --> R["3. Repository"] --> S["4. Service"]
+  S --> Z["5. Zod schemas"] --> A["6. Actions"]
+  A --> H["7. Hooks"] --> U["8. UI and barrel"]
+  U --> PG["9. Page and nav"] --> TS["10. Tests"]
+```
 
 ## 1. Define the table
 
@@ -37,7 +46,7 @@ export const bookmark = app.table(
 ```
 
 Tables go in the `app` schema (`app.table(...)`), which the Supabase Data API
-does not expose. Re-export the file from `src/server/db/schema.ts`:
+doesn't expose. Re-export the file from `src/server/db/schema.ts`:
 
 ```ts
 export * from "~/features/bookmark/server/db-schema";
@@ -51,9 +60,9 @@ pnpm db:generate
 
 ## 2. Secure it, by hand
 
-Drizzle cannot write grants or policies. Add a **new** migration file after the
-generated one (name it `<timestamp>_bookmarks_security.sql`, later than every
-existing timestamp). Nobody gets access to a new table in `app` by default.
+Drizzle can't write grants or policies. Add a **new** migration file after the
+generated one, named `<timestamp>_bookmarks_security.sql` with a timestamp later
+than every existing one. Nobody gets access to a new table in `app` by default.
 
 ```sql
 -- Only what the app needs, and nothing for anon or service_role.
@@ -68,28 +77,27 @@ create policy bookmarks_own on app.bookmarks for all to authenticated
   with check (user_id = (select auth.uid()));
 ```
 
-Start every policy with `private.current_session_is_active()`: that is what
-makes a revoked, banned or expired session lose access immediately, even while
-its token is still valid. Never grant a column the user must not write (roles,
-owner ids, status fields); use column grants, as `app.profiles` does.
+Start every policy with `private.current_session_is_active()`. That's what makes a
+revoked, banned or expired session lose access immediately, even while its token is
+still valid. Never grant a column the user must not write (roles, owner ids, status
+fields). Use column grants instead, as `app.profiles` does.
 
-Then extend the pgTAP tests in `supabase/tests/database/`:
-`001_roles_and_grants.test.sql` lists the expected tables and fails when one
-appears without being listed, and you need a test that proves user A cannot
-read or change user B's bookmarks and that a revoked session sees nothing (copy
-`005_notifications.test.sql`). Apply and run:
+Then extend the pgTAP tests in `supabase/tests/database/`.
+`001_roles_and_grants.test.sql` lists the expected tables and fails when one shows
+up without being listed. You also need a test that proves user A can't read or
+change user B's bookmarks and that a revoked session sees nothing (copy
+`005_notifications.test.sql`). Apply the migration and run the tests:
 
 ```bash
 pnpm db:reset && pnpm db:test
 ```
 
-(`db:reset` deletes the local database; run `pnpm db:app-password` and
-`pnpm db:seed` afterwards. See
-[Database and migrations](database-and-migrations.md).)
+(`db:reset` deletes the local database, so run `pnpm db:app-password` and
+`pnpm db:seed` afterwards. See [Database and migrations](database-and-migrations.md).)
 
 ## 3. Write the repository
 
-`server/repository.ts`: queries only. Each function takes a transaction and the
+`server/repository.ts` holds queries only. Each function takes a transaction and the
 owner id explicitly.
 
 ```ts
@@ -118,12 +126,12 @@ export function remove(tx: Tx, userId: string, id: string) {
 }
 ```
 
-The `userId` filter is a second guard; RLS is the first.
+The `userId` filter is a second guard. RLS is the first.
 
 ## 4. Write the service
 
-`server/bookmark-service.ts`: runs the repository inside `withRls`, maps rows to
-serialisable types and throws `ActionError` for expected failures.
+`server/bookmark-service.ts` runs the repository inside `withRls`, maps rows to
+serializable types and throws `ActionError` for expected failures.
 
 ```ts
 import "server-only";
@@ -145,16 +153,16 @@ export async function deleteBookmark(claims: JwtPayload, id: string) {
 }
 ```
 
-`claims` must come from `getCurrentSession()` (in actions: `ctx.claims`), never
-from anything the client sent. Work with no user behind it goes through
-`asServer`, which can run only what is granted to `app_server`; give it a
+`claims` must come from `getCurrentSession()` (in actions, that's `ctx.claims`),
+never from anything the client sent. Work with no user behind it goes through
+`asServer`, which can only run what's granted to `app_server`. Give it a
 `private.*` function with an explicit `grant execute`, as
 `private.create_notification` does.
 
 ## 5. Define the schemas
 
-`schemas.ts`: Zod 4 schemas. **No `userId` field**; the user comes from the
-session.
+`schemas.ts` holds the Zod 4 schemas. **No `userId` field**, because the user comes
+from the session.
 
 ```ts
 import { z } from "zod";
@@ -167,7 +175,7 @@ export const createBookmarkSchema = z.object({
 
 ## 6. Write the actions
 
-`actions/bookmark-action.ts`: pick the client that gives the right guarantees
+`actions/bookmark-action.ts`: pick the client that gives the guarantees you need
 (see [Server actions](../architecture/server-actions.md)).
 
 ```ts
@@ -186,15 +194,16 @@ export const deleteBookmarkAction = rateLimitedAuthenticatedAction
   });
 ```
 
-Use `adminAction` for admin-only mutations, and back it with a
-`private.admin_*` style function so the database refuses non-admins too. Use
-`authRoutesActionClient` only for sign-in style flows that must be limited by IP.
+Use `adminAction` for admin-only mutations, and back it with a `private.admin_*`
+style function so the database refuses non-admins too. Use `authRoutesActionClient`
+only for sign-in style flows that must be limited by IP.
 
 ## 7. Add hooks
 
-`hooks/use-bookmarks.ts`: TanStack Query. Turn `serverError` into a thrown
+`hooks/use-bookmarks.ts` uses TanStack Query. Turn `serverError` into a thrown
 `Error` so the global toast handler fires. Copy
-`src/features/notification/hooks/use-notifications.ts` for optimistic updates.
+`src/features/notification/hooks/use-notifications.ts` if you want optimistic
+updates.
 
 Server Components should read through the service and pass the result as
 `initialData`. Only mutations go through actions.
@@ -217,18 +226,18 @@ export default async function BookmarksPage() {
 ```
 
 Add an entry to `dashboardNav` in `src/configs/dashboard-config.ts`. For an admin
-page set `adminOnly: true` **and** call `requireAdmin()` in the page.
+page, set `adminOnly: true` **and** call `requireAdmin()` in the page.
 
-Call the guard in **every page**, not only in the layout. A layout does not
-render again when someone navigates between pages inside it, so the page is where
-a revoked session is noticed. `getCurrentSession()` is cached per request, so the
+Call the guard in **every page**, not only in the layout. A layout doesn't render
+again when someone navigates between pages inside it, so the page is where a
+revoked session gets noticed. `getCurrentSession()` is cached per request, so the
 extra call costs nothing when the layout has already made it.
 
 ## 10. Test it
 
-- Unit tests next to the code. `schemas.test.ts` is the pattern.
-- A pgTAP file for every table and function you add (step 2).
-- An e2e spec in `e2e/` for any user flow.
+- Write unit tests next to the code. `schemas.test.ts` is the pattern.
+- Add a pgTAP file for every table and function you add (step 2).
+- Add an e2e spec in `e2e/` for any user flow.
 
 See [Testing](testing.md).
 

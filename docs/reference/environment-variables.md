@@ -1,8 +1,8 @@
 # Environment variables
 
-Copy `.env.example` to `.env`. Every variable the app reads is validated at boot
-by `src/shared/env/server.ts` and `src/shared/env/client.ts` (t3-env and Zod), so
-a missing or malformed value stops the app with a readable error. **Empty strings
+Copy `.env.example` to `.env`. The app validates every variable it reads at boot,
+in `src/shared/env/server.ts` and `src/shared/env/client.ts` (t3-env and Zod), so a
+missing or malformed value stops the app with a readable error. **Empty strings
 count as unset.**
 
 `next.config.ts` imports both modules, so `next build` validates too, unless
@@ -19,8 +19,8 @@ Nothing else may be prefixed `NEXT_PUBLIC_`.
 | `NEXT_PUBLIC_APP_URL`  | yes      |               | Public origin (a valid URL). **Inlined at build time.** OAuth return URLs are built from it             |
 | `NEXT_PUBLIC_APP_NAME` | yes      |               | App name used in titles and the manifest. **Inlined at build time**                                     |
 
-`NEXT_PUBLIC_*` values are baked into the client bundle by `next build`. Changing
-them requires a rebuild; for Docker they are build arguments. See
+`next build` bakes `NEXT_PUBLIC_*` values into the client bundle. Changing them
+means rebuilding, and for Docker they're build arguments. See
 [Docker](../operations/docker.md#build-arguments).
 
 ## Supabase
@@ -31,8 +31,9 @@ them requires a rebuild; for Docker they are build arguments. See
 | `SUPABASE_PUBLISHABLE_KEY` | yes      |         | Must start with `sb_publishable_`. Used for ordinary Auth and Storage calls. Legacy `anon` JWTs are rejected       |
 | `SUPABASE_SECRET_KEY`      | yes      |         | Must start with `sb_secret_`. **Bypasses RLS.** Server only; never log it. Legacy `service_role` JWTs are rejected |
 
-The prefixes also catch the two keys pasted into each other's variable. Where
-each key is used: [Architecture overview](../architecture/overview.md#two-supabase-keys-used-sparingly).
+The prefix checks also catch the two keys being pasted into each other's variable.
+For where each key is used, see
+[Architecture overview](../architecture/overview.md#two-supabase-keys-used-sparingly).
 
 ## Database
 
@@ -42,8 +43,9 @@ each key is used: [Architecture overview](../architecture/overview.md#two-supaba
 | `DATABASE_SSL`     | no       | `disable` for local hosts, else `verify` | `verify` (TLS with certificate checking) or `disable`. An `sslmode` in the URL is ignored                                                                                                                   |
 | `DATABASE_CA_CERT` | no       |                                          | PEM of the database CA (Dashboard, Database, SSL). `\n` sequences are allowed                                                                                                                               |
 
-`DIRECT_URL` (the owner connection) is read only by scripts; see
-[Scripts and test tooling](#scripts-and-test-tooling). The running app never uses it.
+`DIRECT_URL` (the owner connection) is read only by scripts. See
+[Scripts and test tooling](#scripts-and-test-tooling). The running app never uses
+it.
 
 ## Sign-in options
 
@@ -52,11 +54,11 @@ each key is used: [Architecture overview](../architecture/overview.md#two-supaba
 | `AUTH_OAUTH_PROVIDERS` | no       | none    | Comma-separated buttons to show: `google`, `github`. Other values are dropped. Credentials live in Supabase Auth |
 
 Password rules, code length and expiry, email templates, OAuth credentials and
-Auth's own rate limits are **not** app variables: they are in
-`supabase/config.jsonc` locally and the Supabase dashboard when hosted. See
+Auth's own rate limits are **not** app variables. They live in
+`supabase/config.jsonc` locally and in the Supabase dashboard when hosted. See
 [Email](../guides/email.md) and [OAuth providers](../guides/oauth-providers.md).
-Sign-up can also be switched off with `enableSignUp` in
-`src/configs/auth-config.ts` (switch it off in Supabase too; that is what
+You can also switch sign-up off with `enableSignUp` in
+`src/configs/auth-config.ts` (switch it off in Supabase too, because that's what
 enforces it).
 
 ## Rate limiting
@@ -73,10 +75,10 @@ enforces it).
 | `AUTH_RATE_LIMIT_TTL`       | no                       | `60`                               | Auth-action window, seconds                                                          |
 | `AUTH_RATE_LIMIT_MAX`       | no                       | `5`                                | Sign-in, sign-up, code and reset actions per window per IP                           |
 
-With rate limiting enabled, the app refuses to boot if the two Upstash variables
-are missing. `.env.example` loosens the general and auth limits to 30 requests
-per 10 seconds for local development. The one-time-code and password-guess
-limits are fixed in code. See [Rate limiting](../architecture/rate-limiting.md).
+With rate limiting enabled, the app refuses to boot if the two Upstash variables are
+missing. `.env.example` loosens the general and auth limits to 30 requests per 10
+seconds for local development. The one-time-code and password-guess limits are fixed
+in code. See [Rate limiting](../architecture/rate-limiting.md).
 
 ## Reverse proxy and client IP
 
@@ -86,14 +88,14 @@ limits are fixed in code. See [Rate limiting](../architecture/rate-limiting.md).
 | `TRUSTED_PROXY_HOPS` | no       | `1`               | Trusted proxies appending to `x-forwarded-for`; the client is that many entries from the right. Integer, minimum 1   |
 
 These also decide the IP sent to Supabase Auth as `Sb-Forwarded-For`. The chosen
-value must be an IP address, otherwise it is treated as `anonymous`. See
+value must be an IP address, otherwise it's treated as `anonymous`. See
 [Deployment](../operations/deployment.md#running-behind-a-reverse-proxy) and
 [Security](../operations/security.md#client-ip-and-proxies).
 
 ## Scripts and test tooling
 
-Read directly from `process.env` by scripts and test tooling, not by the app's
-env schema (except `SKIP_ENV_VALIDATION`).
+Scripts and test tooling read these straight from `process.env`. The app's env
+schema doesn't include them, except `SKIP_ENV_VALIDATION`.
 
 | Variable              | Default                  | Used by                                                | Description                                                                                                               |
 | --------------------- | ------------------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
@@ -115,12 +117,11 @@ env schema (except `SKIP_ENV_VALIDATION`).
 | `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`, `..._SECRET` | Read by `supabase/config.jsonc` when Google is enabled locally |
 | `SUPABASE_AUTH_EXTERNAL_GITHUB_CLIENT_ID`, `..._SECRET` | Same for GitHub                                                |
 
-Export them in the shell that runs `pnpm supabase:start`. They are not read by
-the app.
+Export them in the shell that runs `pnpm supabase:start`. The app doesn't read them.
 
 ## Docker Compose only
 
-Read by `docker-compose.yaml` for container names, ports and the `app` profile.
+`docker-compose.yaml` reads these for container names, ports and the `app` profile.
 The app never reads them directly.
 
 | Variable              | Default                              | Description                                                             |
@@ -132,20 +133,19 @@ The app never reads them directly.
 | `DOCKER_SUPABASE_URL` | `http://host.docker.internal:54321`  | `SUPABASE_URL` inside the `app` container                               |
 | `DOCKER_DATABASE_URL` | empty                                | `DATABASE_URL` inside the `app` container; must be set for that profile |
 
-`NEXT_PUBLIC_APP_URL` and `NEXT_PUBLIC_APP_NAME` are also read by compose and the
-Makefile as build arguments.
+Compose and the Makefile also read `NEXT_PUBLIC_APP_URL` and `NEXT_PUBLIC_APP_NAME`
+as build arguments.
 
 ## Build-time behaviour
 
 `SKIP_ENV_VALIDATION=1` bypasses the schema. The Dockerfile and the CI `build` job
-set it, so an image can be built without secrets and promoted across
-environments. Two consequences:
+set it, so an image can be built without secrets and promoted across environments.
+Two things follow from that:
 
-- t3-env **does not apply schema defaults** while it is set. Code that runs at
-  import time must not rely on defaults (the rate limiters and the database pool
-  are created lazily for this reason).
-- The cross-field check (Upstash required when rate limiting is on) is skipped
-  too.
+- t3-env **doesn't apply schema defaults** while it's set. Code that runs at import
+  time must not rely on defaults (the rate limiters and the database pool are
+  created lazily for this reason).
+- The cross-field check (Upstash required when rate limiting is on) is skipped too.
 
 The CI `database-and-e2e` job builds **without** `SKIP_ENV_VALIDATION`, so real
 validation runs once per pipeline.
@@ -155,7 +155,7 @@ validation runs once per pipeline.
 1. Add it to the schema in `src/shared/env/server.ts` (or `client.ts` with the
    `NEXT_PUBLIC_` prefix and an entry in `runtimeEnv`).
 2. Document it in `.env.example` with a comment.
-3. Add it to this page and, if user-facing, the README.
-4. If it is a `NEXT_PUBLIC_*` value, add a build argument to the Dockerfile,
+3. Add it to this page and, if it's user-facing, to the README.
+4. If it's a `NEXT_PUBLIC_*` value, add a build argument to the Dockerfile,
    `docker-compose.yaml` and the CI build steps.
 5. Use `serverEnv.NAME` in code, never `process.env.NAME`.

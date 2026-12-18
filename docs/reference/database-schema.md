@@ -1,31 +1,33 @@
 # Database schema
 
-Supabase Postgres, with the tables managed by Drizzle. Source of truth for the
-columns: the `db-schema.ts` file of each feature under `src/features/*/server/`,
-collected by `src/server/db/schema.ts`. Grants, policies, functions and
-triggers are hand-written SQL in `supabase/migrations/`.
+Supabase Postgres, with the tables managed by Drizzle. The columns are defined in the
+`db-schema.ts` file of each feature under `src/features/*/server/`, which
+`src/server/db/schema.ts` collects. Grants, policies, functions and triggers are
+hand-written SQL in `supabase/migrations/`.
 
 Column names are snake_case in SQL and camelCase in Drizzle. Timestamps are
-`timestamp with time zone`. All tables are in the schema **`app`**, which is not
-exposed by the Supabase Data API, and all have row level security enabled.
+`timestamp with time zone`. All tables are in the schema **`app`**, which the Supabase
+Data API doesn't expose, and all of them have row level security enabled.
 
 ## Entity relationships
 
-```
-auth.users 1 ── 1 app.profiles 1 ──< app.notifications
-                      │
-                      └── 1 app.notification_preferences
-auth.users 1 ──< app.session_devices   (keyed by the Auth session id)
+```mermaid
+erDiagram
+  AUTH_USERS ||--|| PROFILES : "one profile each"
+  PROFILES ||--o{ NOTIFICATIONS : "receives"
+  PROFILES ||--o| NOTIFICATION_PREFERENCES : "optional row"
+  AUTH_USERS ||--o{ SESSION_DEVICES : "keyed by Auth session id"
 ```
 
-Supabase owns `auth.users`, `auth.sessions`, `auth.identities` and
-`storage.*`; the app reads them only through `private.*` functions and policies.
-Every foreign key to `auth.users` or `app.profiles` uses `ON DELETE CASCADE`, so
-deleting a user removes their data.
+Supabase owns `auth.users`, `auth.sessions`, `auth.identities` and `storage.*`. The
+app reads them only through `private.*` functions and policies. Every foreign key to
+`auth.users` or `app.profiles` uses `ON DELETE CASCADE`, so deleting a user removes
+their data.
 
 ## `app.profiles`
 
-One row per `auth.users` row, created by the trigger `app_on_auth_user_created`.
+There's one row per `auth.users` row, created by the trigger
+`app_on_auth_user_created`.
 
 | Column           | Type        | Notes                                                           |
 | ---------------- | ----------- | --------------------------------------------------------------- |
@@ -42,13 +44,14 @@ One row per `auth.users` row, created by the trigger `app_on_auth_user_created`.
 | `updated_at`     | timestamptz | not null, default now, set on update                            |
 
 Grants for `authenticated`: `select`, and `update (name, avatar_path, avatar_url,
-updated_at)` only (no insert, no delete). Policies: a user reads and updates their
-own row; admins read all rows; every policy requires a live session.
+updated_at)` only (no insert, no delete). Policies: a user reads and updates their own
+row, admins read all rows, and every policy requires a live session.
 
 ## `app.session_devices`
 
-Browser and IP captured at sign-in, for the sessions screen (Auth itself only sees
-the server). No grants and no policies: only the `private` functions touch it.
+This holds the browser and IP captured at sign-in, for the sessions screen (Auth itself
+only sees the server). It has no grants and no policies, so only the `private`
+functions touch it.
 
 | Column       | Type     | Notes                                    |
 | ------------ | -------- | ---------------------------------------- |
@@ -69,11 +72,10 @@ the server). No grants and no policies: only the `private` functions touch it.
 | `actions`    | jsonb       | nullable; array of `{ id, label, href, style? }` (see `types.ts`) |
 | `created_at` | timestamptz | not null, default now                                             |
 
-Index: `notification_user_id_created_at_idx` on `(user_id, created_at)`.
-`authenticated` may `select`, `delete` and `update (status)` on their own rows,
-and has no `insert` grant: notifications are created only by
-`private.create_notification`, which only `app_server` (and the sign-up trigger)
-can run.
+There's an index, `notification_user_id_created_at_idx`, on `(user_id, created_at)`.
+`authenticated` may `select`, `delete` and `update (status)` on their own rows, and has
+no `insert` grant. Notifications are created only by `private.create_notification`,
+which only `app_server` (and the sign-up trigger) can run.
 
 ## `app.notification_preferences`
 
@@ -87,23 +89,26 @@ can run.
 | `marketing_emails`     | boolean     | default `false`                                                                        |
 | `updated_at`           | timestamptz | not null, set on update                                                                |
 
-`authenticated` may `select`, `insert` and `update` its own row. Security emails
-are not stored; the service always reports `securityEmails: true`. A user without
-a row gets the defaults from `notification-service.ts`.
+`authenticated` may `select`, `insert` and `update` its own row. Security emails aren't
+stored, and the service always reports `securityEmails: true`. A user without a row
+gets the defaults from `notification-service.ts`.
 
 ## Storage
 
-Bucket `avatars`: private, 2 MiB, `image/png`, `image/jpeg`, `image/webp`.
-Objects are named `<user id>/<random uuid>.<ext>`. Policies on `storage.objects`: a user may read, upload and delete objects in their
-own folder, admins may read all; there is no update policy. Details in [Database security](../architecture/database-security.md#storage).
+The `avatars` bucket is private, 2 MiB, and accepts `image/png`, `image/jpeg` and
+`image/webp`. Objects are named `<user id>/<random uuid>.<ext>`. Policies on
+`storage.objects` let a user read, upload and delete objects in their own folder, and
+admins read all. There's no update policy. Details are in
+[Database security](../architecture/database-security.md#storage).
 
 ## Functions and triggers (schema `private`)
 
-Listed with who may call them in
+Who may call each function is listed in
 [Database security](../architecture/database-security.md#the-private-functions).
-Triggers on `auth.users`: `app_on_auth_user_created` (after insert; creates the
-profile and a welcome notification) and `app_on_auth_user_updated` (after a change
-to `email`, `email_confirmed_at` or `banned_until`; updates the mirrored columns).
+There are two triggers on `auth.users`: `app_on_auth_user_created` (after insert;
+creates the profile and a welcome notification) and `app_on_auth_user_updated` (after
+a change to `email`, `email_confirmed_at` or `banned_until`; updates the mirrored
+columns).
 
 ## Migrations
 

@@ -1,25 +1,25 @@
 # Data layer
 
-Supabase Postgres, accessed through [Drizzle ORM](https://orm.drizzle.team) and
-the `pg` driver from the server only. The security model (roles, grants, RLS) is
-in [Database security](database-security.md); this page is about how the code
-reaches the database.
+The app talks to Supabase Postgres through [Drizzle ORM](https://orm.drizzle.team)
+and the `pg` driver, from the server only. The security model (roles, grants, RLS)
+is covered in [Database security](database-security.md). This page is about how the
+code reaches the database.
 
 ## Client
 
-`src/server/db/client.ts` creates one `pg` `Pool` from `DATABASE_URL`, wraps it
-with Drizzle and passes the full schema. The pool is created on first use, not
-at import (builds run without a database URL), and cached on `globalThis` so hot
-reloads do not open a new pool per edit. An error listener on the pool reports
+`src/server/db/client.ts` creates one `pg` `Pool` from `DATABASE_URL`, wraps it with
+Drizzle and passes in the full schema. The pool is created on first use, not at
+import (builds run without a database URL), and it's cached on `globalThis` so hot
+reloads don't open a new pool for every edit. An error listener on the pool reports
 failures on idle connections instead of crashing the process.
 
-TLS is decided in `src/server/db/ssl.ts`: node-postgres connects in plaintext
+`src/server/db/ssl.ts` decides about TLS. node-postgres connects in plaintext
 unless told otherwise, so every host except `localhost`, `127.0.0.1`, `[::1]` and
 `host.docker.internal` is verified (`rejectUnauthorized: true`, optionally with
 `DATABASE_CA_CERT`). `DATABASE_SSL=verify|disable` overrides the default, and an
 `sslmode` in the URL is ignored.
 
-The Drizzle instance is **not exported**. The only ways to run a query are:
+The Drizzle instance is **not exported**. There are only two ways to run a query:
 
 ```ts
 import { asServer, withRls } from "~/server/db/client";
@@ -33,56 +33,57 @@ await asServer((db) =>
 );
 ```
 
-- `withRls(claims, run)` opens a transaction and sets
-  `request.jwt.claims` and `role = authenticated` for that transaction only (see
+- `withRls(claims, run)` opens a transaction and sets `request.jwt.claims` and
+  `role = authenticated` for that transaction only (see
   [Database security](database-security.md#roles)). `claims` must be the verified
-  claims from `getCurrentSession()` (they are `ctx.claims` in actions), never
+  claims from `getCurrentSession()` (they're `ctx.claims` in actions), never
   anything the client sent.
-- `asServer(run)` runs as `app_server`, which has no table privileges. Today it is
-  used for `private.create_notification(...)` and the health probe's `select 1`.
+- `asServer(run)` runs as `app_server`, which has no table privileges. Today it
+  serves `private.create_notification(...)` and the health probe's `select 1`.
 - `Tx` is the transaction type, for repository functions.
 
-Because there is no way to get a connection without choosing an identity, a
-query that forgets to do so is impossible to write by accident.
+Because there's no way to get a connection without choosing an identity, forgetting
+to do so isn't something you can do by accident.
 
 ## Schema ownership
 
 Each feature owns its tables in `features/<name>/server/db-schema.ts`.
-`src/server/db/schema.ts` re-exports them so Drizzle Kit and the client see one
-schema:
+`src/server/db/schema.ts` re-exports them so Drizzle Kit and the client see a
+single schema:
 
 ```ts
 export * from "~/features/auth/server/db-schema";
 export * from "~/features/notification/server/db-schema";
 ```
 
-A new feature must add its export here, or `pnpm db:generate` will not see it.
+A new feature has to add its export here, or `pnpm db:generate` won't see it.
 
 All tables live in the Postgres schema `app` (`export const app = pgSchema("app")`
-in `features/auth/server/db-schema.ts`; other features import it). Tables today:
+in `features/auth/server/db-schema.ts`; other features import it). Today that's
 `profiles`, `session_devices`, `notifications` and `notification_preferences`.
-`auth.users` and the rest of Supabase's `auth` and `storage` schemas are owned by
-Supabase; they are referenced (`authUsers` from `drizzle-orm/supabase`) but never
-created by a migration. See [Database schema](../reference/database-schema.md).
+`auth.users` and the rest of Supabase's `auth` and `storage` schemas belong to
+Supabase. The code references them (`authUsers` from `drizzle-orm/supabase`) but no
+migration creates them. See [Database schema](../reference/database-schema.md).
 
 ## Repository and service split
 
-```
-action  ->  service  ->  repository  ->  withRls(claims, tx => ...)
+```mermaid
+flowchart LR
+  A["Action"] --> S["Service"] --> R["Repository"] --> W["withRls(claims, tx => ...)"] --> D[("Postgres")]
 ```
 
-- **Repository** (`repository.ts`): queries only. Each function takes a `Tx` and
-  the owner id and puts the id in the `WHERE` clause, as a second guard next to
+- **Repository** (`repository.ts`) holds queries only. Each function takes a `Tx`
+  and the owner id, and puts the id in the `WHERE` clause as a second guard next to
   RLS. Mutations that target one row use `.returning()` so the service can detect
   "not found".
-- **Service** (`<name>-service.ts`): opens `withRls(claims, ...)`, calls the
-  repository, maps rows to serialisable types (dates become ISO strings) and
-  throws `ActionError` for expected failures. Server-only entry points such as
+- **Service** (`<name>-service.ts`) opens `withRls(claims, ...)`, calls the
+  repository, maps rows to serializable types (dates become ISO strings) and throws
+  `ActionError` for expected failures. Server-only entry points such as
   `createNotification(userId, ...)` call `private.create_notification` through
-  `asServer`; there is deliberately no client-facing action for them.
+  `asServer`. They have no client-facing action on purpose.
 - **Auth, settings and admin services** also call Supabase Auth and Storage
   (`src/server/supabase/clients.ts`) and `private.*` functions
-  (`select private.admin_set_role(...)` and so on) instead of plain queries where
+  (`select private.admin_set_role(...)` and so on) instead of plain queries, where
   the database has to authorize the change.
 
 Server Components call services directly (the dashboard layout calls
@@ -90,7 +91,15 @@ Server Components call services directly (the dashboard layout calls
 
 ## Migrations
 
-Drizzle Kit **writes** migrations; the Supabase CLI **applies** them.
+Drizzle Kit **writes** migrations, and the Supabase CLI **applies** them.
+
+```mermaid
+flowchart LR
+  E["Edit db-schema.ts"] --> G["pnpm db:generate<br/>Drizzle Kit writes SQL"]
+  G --> H["Hand-write grants, RLS,<br/>functions and triggers<br/>in a new migration"]
+  H --> L["Local: supabase start,<br/>db:reset or migration up"]
+  H --> R["Hosted: pnpm db:push"]
+```
 
 ```bash
 pnpm db:generate      # diff src/**/db-schema.ts and write SQL into supabase/migrations
@@ -98,10 +107,10 @@ pnpm db:reset         # local: recreate the database from the migrations
 pnpm db:push          # hosted: apply pending migrations to the linked project
 ```
 
-`drizzle.config.ts` reads `src/server/db/schema.ts`, only looks at the `app`
-schema, writes into `supabase/migrations` with timestamp prefixes (so the CLI
-orders them), and keeps its journal and snapshots in `supabase/migrations/meta`.
-Commit all of it. Migrations today:
+`drizzle.config.ts` reads `src/server/db/schema.ts`, only looks at the `app` schema,
+writes into `supabase/migrations` with timestamp prefixes (so the CLI orders them),
+and keeps its journal and snapshots in `supabase/migrations/meta`. Commit all of it.
+The migrations today:
 
 | File                                | Adds                                                                                   |
 | ----------------------------------- | -------------------------------------------------------------------------------------- |
@@ -109,26 +118,25 @@ Commit all of it. Migrations today:
 | `20261212081619_security.sql`       | `app_server`, grants, RLS, `private.*` functions, triggers, storage policies (by hand) |
 | `20261212090000_session_expiry.sql` | the 7-day session lifetime (by hand)                                                   |
 
-Drizzle cannot express grants, policies, functions or triggers, so those are
-written by hand in new migration files, never edited into an old one. Details and
-the safe-change rules are in [Database and migrations](../guides/database-and-migrations.md).
+Drizzle can't express grants, policies, functions or triggers, so those are
+written by hand in new migration files, never edited into an old one. The details
+and the safe-change rules are in
+[Database and migrations](../guides/database-and-migrations.md).
 
-`drizzle-kit migrate` and `drizzle-kit push` are **not** used: the Supabase CLI
-keeps the history of applied migrations, and running Drizzle's own migrator or
-push against the project would bypass it.
+`drizzle-kit migrate` and `drizzle-kit push` are **not** used. The Supabase CLI
+keeps the history of applied migrations, and running Drizzle's own migrator or push
+against the project would bypass it.
 
 ## Conventions
 
-- Primary keys are `uuid`. App tables use `defaultRandom()`; `profiles.id` is the
-  `auth.users` id.
-- Timestamps use `timestamp with time zone`. `updated_at` columns use
-  `$onUpdate`.
+- Primary keys are `uuid`. App tables use `defaultRandom()`, and `profiles.id` is
+  the `auth.users` id.
+- Timestamps use `timestamp with time zone`. `updated_at` columns use `$onUpdate`.
 - User-owned tables reference `auth.users` (or `app.profiles`) with
   `onDelete: "cascade"`, so deleting a user removes their data.
-- Every table in `app` needs RLS, explicit column and operation grants and
-  policies in a hand-written migration, plus a pgTAP test. The test in
-  `001_roles_and_grants.test.sql` fails when a table appears that it does not
-  list.
+- Every table in `app` needs RLS, explicit column and operation grants and policies
+  in a hand-written migration, plus a pgTAP test. The test in
+  `001_roles_and_grants.test.sql` fails when a table appears that it doesn't list.
 - Add an index for the foreign key and for the dominant sort, for example
   `notification_user_id_created_at_idx` on `(user_id, created_at)`.
 - Use `check` constraints for what the database must guarantee (roles, status

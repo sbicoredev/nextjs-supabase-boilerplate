@@ -1,6 +1,6 @@
 # Configuration files
 
-What each file in the repository root and `src/configs` does.
+What each file in the repository root and in `src/configs` does.
 
 ## Application configuration (`src/configs`)
 
@@ -10,7 +10,7 @@ What each file in the repository root and `src/configs` does.
 | `dashboard-config.ts` | Sidebar navigation (`dashboardNav`): links, groups and `adminOnly` flags                                                                                                       |
 | `auth-config.ts`      | App-side switches only (server-only): `enableSignUp` and `enabledOAuthProviders` (from `AUTH_OAUTH_PROVIDERS`). Password rules, OTP and email settings belong to Supabase Auth |
 
-Edit `site-config.ts` when you rebrand the template: it still contains the
+Edit `site-config.ts` when you rebrand the template, because it still contains the
 original author's name and links.
 
 ## Next.js
@@ -18,26 +18,26 @@ original author's name and links.
 **`next.config.ts`**
 
 - Imports the env modules so `next build` validates configuration.
-- `output: "standalone"` for the minimal Docker runtime.
-- `poweredByHeader: false`, `compress: true`, `reactStrictMode: true`.
-- `images.formats`: AVIF and WebP.
-- `experimental.globalNotFound`: enables `src/app/global-not-found.tsx`.
-- `transpilePackages`: `@t3-oss/env-nextjs` and `@t3-oss/env-core`.
-- Security headers on every route, including the static
+- Sets `output: "standalone"` for the minimal Docker runtime.
+- Sets `poweredByHeader: false`, `compress: true` and `reactStrictMode: true`.
+- Sets `images.formats` to AVIF and WebP.
+- Turns on `experimental.globalNotFound`, which enables `src/app/global-not-found.tsx`.
+- Lists `transpilePackages`: `@t3-oss/env-nextjs` and `@t3-oss/env-core`.
+- Adds security headers on every route, including the static
   Content-Security-Policy. See [Security](../operations/security.md).
 
-**`src/proxy.ts`**: request proxy (rate limit and optimistic redirect). See
+**`src/proxy.ts`** is the request proxy (rate limit and optimistic redirect). See
 [Routes](routes.md#proxy-behaviour-srcproxyts).
 
-**`src/instrumentation.ts`**: `onRequestError` forwards uncaught errors to
-`reportError`. There is no mailer to verify: Supabase sends the emails.
+**`src/instrumentation.ts`** has `onRequestError`, which forwards uncaught errors to
+`reportError`. There's no mailer to verify, because Supabase sends the emails.
 
 ## TypeScript (`tsconfig.json`)
 
 - Target ES2022, `moduleResolution: bundler`, `isolatedModules`.
 - Very strict: `strict`, `noUncheckedIndexedAccess`, `noImplicitReturns`,
   `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`,
-  `noImplicitOverride`, `useUnknownInCatchVariables`.
+  `noImplicitOverride` and `useUnknownInCatchVariables`.
 - `allowJs` and `checkJs` are on.
 - Path aliases, which Vitest mirrors: `~/components/*`, `~/constants/*`,
   `~/contexts/*`, `~/env/*`, `~/hooks/*`, `~/lib/*`, `~/utils/*` (all under
@@ -50,17 +50,18 @@ original author's name and links.
 
 **`biome.json`** extends Ultracite's `core`, `react` and `next` presets.
 
-- 2 spaces, line width 80, LF.
+- It uses 2 spaces, a line width of 80 and LF line endings.
 - Tailwind class sorting is a warning with a safe auto-fix (`cn`, `clsx`, `cva`,
-  `twMerge` and friends are recognised).
-- Import order: Node and URL imports, packages, `~/` aliases, relative paths,
-  each group separated by a blank line.
+  `twMerge` and friends are recognized).
+- Imports are ordered as Node and URL imports, packages, `~/` aliases, then relative
+  paths, with a blank line between groups.
 - Barrel files, namespace imports and cognitive complexity are warnings. Existing
   barrels carry a `biome-ignore` comment with the reason.
 - `e2e/` and `scripts/` relax `useTopLevelRegex` and `noAwaitInLoops`.
-- Ignored: `node_modules`, `.next`, `dist`, `build`, `public`, `supabase/migrations/meta`, `supabase/templates` and `supabase/.temp`.
+- It ignores `node_modules`, `.next`, `dist`, `build`, `public`,
+  `supabase/migrations/meta`, `supabase/templates` and `supabase/.temp`.
 
-**`lint-staged`** (in `package.json`) runs `ultracite fix` on staged files.
+**`lint-staged`** (in `package.json`) runs `ultracite fix` on staged files, and
 **`.husky/pre-commit`** checks the branch name and then runs `lint-staged`.
 
 ## Testing
@@ -82,15 +83,15 @@ original author's name and links.
 | `supabase/templates/`      | HTML for the Auth emails (confirmation, recovery, email change and the two notifications); the first three put the six-digit `{{ .Token }}` in the body                                                                                       |
 | `supabase/tests/database/` | pgTAP tests, run by `pnpm db:test`                                                                                                                                                                                                            |
 
-Drizzle only writes migrations; it never applies them. See
+Drizzle only writes migrations and never applies them. See
 [Database and migrations](../guides/database-and-migrations.md).
 
 ## UI tooling
 
-| File                 | Purpose                                                                                                                                         |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `components.json`    | shadcn/ui: style `base-vega`, RSC on, base colour `neutral`, CSS variables, Lucide icons, RTL, path aliases, CSS entry `src/styles/globals.css` |
-| `postcss.config.mjs` | Tailwind CSS 4 PostCSS plugin                                                                                                                   |
+| File                 | Purpose                                                                                                                                        |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `components.json`    | shadcn/ui: style `base-vega`, RSC on, base color `neutral`, CSS variables, Lucide icons, RTL, path aliases, CSS entry `src/styles/globals.css` |
+| `postcss.config.mjs` | Tailwind CSS 4 PostCSS plugin                                                                                                                  |
 
 ## Packaging and containers
 
@@ -106,9 +107,9 @@ Drizzle only writes migrations; it never applies them. See
 | `.env.example`        | Template for every environment variable                                                                                                |
 | `.trivyignore`        | Accepted CVEs for the image scan, with reasons                                                                                         |
 
-Keep the Node version in `package.json` (`engines`), `Dockerfile`
-(`NODE_VERSION`) and `.github/workflows/ci.yaml` (`NODE_VERSION`) identical, and
-likewise the pnpm version.
+Keep the Node version in `package.json` (`engines`), `Dockerfile` (`NODE_VERSION`) and
+`.github/workflows/ci.yaml` (`NODE_VERSION`) identical, and do the same for the pnpm
+version.
 
 ## GitHub (`.github/`)
 
@@ -121,5 +122,5 @@ likewise the pnpm version.
 
 ## Repository documents
 
-`README.md`, `CONTRIBUTING.md`, `SECURITY.md` and `LICENSE` (MIT) live in the
-root. Long-form documentation is in `docs/`.
+`README.md`, `CONTRIBUTING.md`, `SECURITY.md` and `LICENSE` (MIT) live in the root.
+The long-form documentation is in `docs/`.

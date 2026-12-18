@@ -1,11 +1,11 @@
 # Documentation
 
-Documentation for the Next.js Supabase boilerplate: Supabase Auth, Postgres and
-Storage behind a server-only Next.js app, with Drizzle ORM, RLS, next-safe-action,
+Docs for the Next.js Supabase boilerplate: Supabase Auth, Postgres and Storage
+behind a server-only Next.js app, with Drizzle ORM, RLS, next-safe-action,
 Tailwind CSS 4 and shadcn/ui.
 
-All pages are plain Markdown. Paths such as `src/server/actions/client.ts` are
-relative to the repository root.
+Everything here is plain Markdown. Paths such as `src/server/actions/client.ts`
+are relative to the repository root.
 
 ## Where to start
 
@@ -20,23 +20,24 @@ relative to the repository root.
 ## Getting started
 
 - [Installation](getting-started/installation.md): prerequisites, quick start,
-  seeding, troubleshooting.
+  seeding and troubleshooting.
 - [Project structure](getting-started/project-structure.md): what lives where.
 
 ## Architecture and concepts
 
-- [Overview](architecture/overview.md): request lifecycle and layers.
+- [Overview](architecture/overview.md): the request lifecycle and the layers.
 - [Authentication](architecture/authentication.md): sign-up, codes, sign-in,
-  password reset, sessions, OAuth.
+  password reset, sessions and OAuth.
 - [Database security](architecture/database-security.md): roles, RLS, grants,
-  private functions, session lifetime, storage policies, pgTAP.
-- [Server actions](architecture/server-actions.md): client hierarchy, errors,
-  authorization.
-- [Rate limiting](architecture/rate-limiting.md): every limiter, fail mode and
-  client IP resolution.
-- [Data layer](architecture/data-layer.md): Drizzle, `withRls`, migrations,
+  private functions, session lifetime, storage policies and pgTAP.
+- [Server actions](architecture/server-actions.md): the client hierarchy, errors
+  and authorization.
+- [Rate limiting](architecture/rate-limiting.md): every limiter, the fail mode and
+  how the client IP is resolved.
+- [Data layer](architecture/data-layer.md): Drizzle, `withRls`, migrations and the
   repository/service split.
-- [Frontend](architecture/frontend.md): layouts, rendering, data fetching, state.
+- [Frontend](architecture/frontend.md): layouts, rendering, data fetching and
+  state.
 
 ## Guides
 
@@ -60,10 +61,12 @@ relative to the repository root.
 
 ## Operations
 
-- [Deployment](operations/deployment.md): hosted Supabase, proxies, and what to check by hand.
+- [Deployment](operations/deployment.md): hosted Supabase, proxies and what to
+  check by hand.
 - [Docker](operations/docker.md)
 - [CI/CD](operations/ci-cd.md)
-- [Security](operations/security.md): controls, limits, production checklist.
+- [Security](operations/security.md): controls, limits and the production
+  checklist.
 - [Observability](operations/observability.md)
 
 ## Contributing
@@ -74,4 +77,5 @@ relative to the repository root.
 
 ## Related files in the repository root
 
-- [`README.md`](../README.md), [`CONTRIBUTING.md`](../CONTRIBUTING.md), [`SECURITY.md`](../SECURITY.md)
+- [`README.md`](../README.md), [`CONTRIBUTING.md`](../CONTRIBUTING.md) and
+  [`SECURITY.md`](../SECURITY.md)

@@ -22,7 +22,7 @@ export function constructMetadata({
   return {
     title: { default: title, template: `%s - ${title}` },
     description,
-    keywords: ["Next.js", "React", "Shadcn", "Better Auth"],
+    keywords: ["Next.js", "React", "Shadcn"],
     authors: {
       name: siteConfig.author.name,
       url: siteConfig.author.github,

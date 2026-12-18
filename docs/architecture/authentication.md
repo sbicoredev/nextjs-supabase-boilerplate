@@ -1,72 +1,111 @@
 # Authentication
 
-All of it runs on the server (`src/features/auth/server/auth-service.ts`,
-`src/features/settings/server/profile-service.ts`), called from Server Actions.
-Supabase Auth is the identity provider; the app keeps a profile row per user in
-`app.profiles`.
+Everything here runs on the server (`src/features/auth/server/auth-service.ts` and
+`src/features/settings/server/profile-service.ts`) and is called from Server
+Actions. Supabase Auth is the identity provider, and the app keeps one profile row
+per user in `app.profiles`.
 
 ## Cookies
 
-`@supabase/ssr` stores the session in httpOnly, `SameSite=Lax` cookies, `Secure`
-in production (`src/server/supabase/cookie-options.ts`). JavaScript in the
-browser cannot read them. An httpOnly cookie (24 hours) also carries the email
-address between the sign-up, verify and reset pages
-(`src/features/auth/server/cookies.ts`).
+`@supabase/ssr` stores the session in httpOnly, `SameSite=Lax` cookies, marked
+`Secure` in production (`src/server/supabase/cookie-options.ts`). JavaScript in
+the browser can't read them.
+
+A second httpOnly cookie, valid for 24 hours, carries the email address between
+the sign-up, verify and reset pages (`src/features/auth/server/cookies.ts`).
 
 ## Flows
 
-**Sign-up.** `signUp` with email, password and name. The server answers with the
-same neutral result whether or not the address already exists. Supabase emails
-a 6-digit code; the user enters it on `/verify-email` (`verifyOtp`). The
-Supabase session that this creates is recorded as a device.
+### Sign-up
 
-**Sign-in.** `signInWithPassword`. An unverified address gets a fresh code and
-is sent to `/verify-email`. A banned user sees a suspension message. Errors
-map to a fixed set of messages (`src/server/actions/auth-error-message.ts`);
-unknown codes are masked and reported.
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant N as Next.js server
+  participant A as Supabase Auth
 
-**Password reset.** `resetPasswordForEmail` sends a code; `verifyOtp` of type
-`recovery` signs the user in, `updateUser` sets the new password, and
-`signOut({ scope: "global" })` ends every session, so the user signs in again.
+  U->>N: Name, email and password
+  N->>A: signUp
+  A-->>U: Email with a 6-digit code
+  N-->>U: Neutral answer, sign-up-email cookie, redirect to /verify-email
+  U->>N: The 6-digit code
+  N->>A: verifyOtp
+  A-->>N: Session
+  N-->>U: Session cookies, device recorded, redirect to /dashboard
+```
 
-**Change password** (settings). The current password is required. The server
-re-authenticates with `signInWithPassword` (Supabase enforces
-`require_current_password` only for password sessions, not for sessions created
-from a code) and also passes `current_password`. Supabase does not end other
-sessions on a password change, so the app calls `signOut({ scope: "others" })`.
-Re-authentication attempts are limited to 5 per 15 minutes per user.
+The server gives the same neutral answer whether or not the address already has
+an account. The session that `verifyOtp` creates is recorded as a device.
 
-**Change email.** Supabase sends one code to each address
-(`double_confirm_changes`); the user verifies each separately
-(`confirmEmailCodeAction` with `current` or `new`). Notification emails go out
-after password and email changes.
+### Sign-in
 
-**Delete account.** Accounts with a password must enter it; OAuth-only accounts
-must have signed in within the last 24 hours. The server removes the avatar
-files, then deletes the user through the admin API; profile, notifications,
-preferences and device rows cascade.
+```mermaid
+flowchart TD
+  S["signInWithPassword"] --> R{"Result"}
+  R -->|"Email not confirmed"| C["Send a fresh code<br/>redirect to /verify-email"]
+  R -->|"Other error"| E["Map to a fixed message<br/>(a banned user sees a suspension notice)"]
+  R -->|"Success"| D["Record the device<br/>redirect to /dashboard or a safe target"]
+```
 
-**OAuth** (optional). `signInWithOAuth` with PKCE; Supabase redirects to
-`/auth/callback`, which calls `exchangeCodeForSession` and redirects to a safe
-internal path. The redirect URL is built from `NEXT_PUBLIC_APP_URL`, never from
-the `Host` header. See [OAuth providers](../guides/oauth-providers.md). OAuth is
-untested in this port.
+Errors map to a fixed set of messages (`src/server/actions/auth-error-message.ts`).
+Unknown error codes are masked and reported.
+
+### Password reset
+
+```mermaid
+flowchart LR
+  A["resetPasswordForEmail<br/>sends a code"] --> B["verifyOtp<br/>type recovery, signs the user in"]
+  B --> C["updateUser<br/>sets the new password"]
+  C --> D["signOut global<br/>ends every session"]
+  D --> E["User signs in again"]
+```
+
+### Change password
+
+This is the one in settings. The current password is required. The server
+re-authenticates with `signInWithPassword`, because Supabase enforces
+`require_current_password` only for password sessions and not for sessions
+created from a code. It also passes `current_password`.
+
+Supabase doesn't end other sessions on a password change, so the app calls
+`signOut({ scope: "others" })` itself. Re-authentication attempts are limited to 5
+per 15 minutes per user.
+
+### Change email
+
+Supabase sends one code to each address (`double_confirm_changes`), and the user
+verifies each one separately with `confirmEmailCodeAction` (`current` or `new`).
+Notification emails go out after password and email changes.
+
+### Delete account
+
+Accounts with a password must enter it. OAuth-only accounts must have signed in
+within the last 24 hours. The server removes the avatar files and then deletes the
+user through the admin API. The profile, notifications, preferences and device rows
+cascade.
+
+### OAuth (optional)
+
+The app calls `signInWithOAuth` with PKCE. Supabase redirects back to
+`/auth/callback`, which calls `exchangeCodeForSession` and sends the user to a safe
+internal path. The redirect URL is built from `NEXT_PUBLIC_APP_URL`, never from the
+`Host` header. See [OAuth providers](../guides/oauth-providers.md).
 
 ## Sessions
 
-- **Lifetime.** 7 days from sign-in, enforced in the database. See
+- **Lifetime:** 7 days from sign-in, enforced in the database. See
   [Database security](database-security.md#session-lifetime).
-- **List and revoke.** `private.list_my_sessions()` and
-  `private.revoke_my_session()`; the settings page shows user agent and IP
-  recorded by `recordSessionDevice` (Auth itself only sees the server).
-- **Immediate effect.** Access tokens stay valid until they expire (an hour by
-  default), so revoking a session also relies on the database check in every
-  policy and in `getCurrentSession`.
-- **Sign out.** `signOut({ scope: "local" })` for the current browser.
+- **Listing and revoking:** `private.list_my_sessions()` and
+  `private.revoke_my_session()` back the settings page. It shows the user agent and
+  IP captured by `recordSessionDevice`, because Auth itself only sees the server.
+- **Immediate effect:** access tokens stay valid until they expire (an hour by
+  default), so revoking a session also relies on the database check in every policy
+  and in `getCurrentSession`.
+- **Sign-out:** `signOut({ scope: "local" })` ends the current browser's session.
 
 ## Email codes
 
-Codes are 6 digits, valid for 300 seconds, and may be requested once per 60
-seconds per address (`supabase/config.jsonc`). Input is validated as exactly six
-digits. Guessing is limited per address on top of Supabase's per-IP limits; see
+Codes are 6 digits, valid for 300 seconds, and can be requested once every 60
+seconds per address (`supabase/config.jsonc`). Input must be exactly six digits.
+Guessing is limited per address, on top of Supabase's per-IP limits; see
 [Rate limiting](rate-limiting.md#one-time-codes).

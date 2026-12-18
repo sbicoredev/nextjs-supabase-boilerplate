@@ -6,14 +6,16 @@ How to keep `docs/` useful and accurate.
 
 - **Docs change with code.** If a pull request changes behaviour, configuration,
   commands or structure, it updates the page that describes it, in the same PR.
-- **One home per fact.** Describe something fully in one page and link to it
+- **One home per fact.** Describe something fully in one page and link to it from
   elsewhere. Environment variables live in
-  [the reference](../reference/environment-variables.md); other pages link there.
-- **Explain why.** The code shows what. Docs record the reasoning, the trade-off
-  and the failure you will see if you get it wrong.
+  [the reference](../reference/environment-variables.md), and other pages link there.
+- **Explain why.** The code shows what. Docs record the reasoning, the trade-off and
+  the failure you'll see if you get it wrong.
 - **Point at source files** with paths in backticks (`src/proxy.ts`). Paths are
   relative to the repository root.
 - **Show commands and code that work.** Copy them from a real run.
+- **Write like a person.** Use plain words, short sentences and "you". Skip filler,
+  and say what something does before how it works.
 
 ## Where things go
 
@@ -26,21 +28,25 @@ How to keep `docs/` useful and accurate.
 | `operations/`      | Running it: deploy, Docker, CI, security, monitoring   | runbook                  |
 | `contributing/`    | Working on the repository itself                       | process                  |
 
-Keep each page to one purpose. If a guide turns into explanation, move the
-explanation to `architecture/` and link.
+Keep each page to one purpose. If a guide turns into an explanation, move the
+explanation to `architecture/` and link to it.
 
 ## Format
 
-- Plain Markdown (CommonMark plus GitHub tables). No MDX, no custom components.
-- One `# H1` per file, matching the file's topic, followed by a one or two line
+- Use plain Markdown (CommonMark plus GitHub tables). No MDX, no custom components.
+- Use one `# H1` per file, matching the file's topic, followed by a one or two line
   summary.
-- Headings in sentence case. Do not skip levels.
-- **Relative links** between pages (`../guides/testing.md`), with `#anchors` where
-  useful. Never absolute GitHub URLs for in-repo pages.
-- Fenced code blocks always have a language (`bash`, `ts`, `tsx`, `sql`, `json`,
-  `yaml`).
-- Tables for reference data; prose for reasoning; checklists for procedures people
-  tick off.
+- Write headings in sentence case, and don't skip levels.
+- **Link between pages with relative links** (`../guides/testing.md`), with `#anchors`
+  where useful. Never use absolute GitHub URLs for in-repo pages.
+- Give fenced code blocks a language (`bash`, `ts`, `tsx`, `sql`, `json`, `yaml`).
+  Diagrams use `mermaid`.
+- Use tables for reference data, prose for reasoning and checklists for procedures
+  people tick off.
+- Use [Mermaid](https://mermaid.js.org) diagrams when a picture explains a flow or a
+  relationship faster than a paragraph, such as a request path, a sequence of calls or
+  a schema. GitHub renders them. Keep each diagram small, quote node labels that
+  contain punctuation, and keep the text version of the facts nearby.
 - Name files in kebab-case, lowercase.
 
 ## Adding a page
@@ -53,11 +59,11 @@ explanation to `architecture/` and link.
 ## Checking links
 
 Docs rely on relative links and heading anchors, which break silently when files or
-headings are renamed. Before committing docs changes, check that every relative
-link points to an existing file, and that every `#anchor` matches a heading
-(GitHub lowercases the heading, drops punctuation and joins words with hyphens).
-Any Markdown link checker works. This one-off Node snippet checks the **file**
-part of each link; check anchors by eye or with a dedicated tool:
+headings are renamed. Before committing docs changes, check that every relative link
+points to an existing file, and that every `#anchor` matches a heading (GitHub
+lowercases the heading, drops punctuation and joins words with hyphens). Any Markdown
+link checker works. This one-off Node snippet checks the **file** part of each link.
+Check anchors by eye or with a dedicated tool:
 
 ```bash
 node --input-type=module -e '
@@ -102,11 +108,10 @@ When you change one of these, update the matching page:
 
 ## Docs and the Docker build
 
-`.dockerignore` excludes `docs/` and every `*.md` file, so documentation never
-enters the build context or the image, and editing docs does not invalidate image
-layers.
+`.dockerignore` excludes `docs/` and every `*.md` file, so documentation never enters
+the build context or the image, and editing docs doesn't invalidate image layers.
 
 ## Formatting on commit
 
-`lint-staged` runs `ultracite fix` on staged `.md` files too. If it rewrites a
-file, stage the result and commit again.
+`lint-staged` runs `ultracite fix` on staged `.md` files too. If it rewrites a file,
+stage the result and commit again.

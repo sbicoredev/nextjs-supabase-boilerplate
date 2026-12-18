@@ -69,44 +69,6 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm build
 
 # ============================================
-# migrator-deps: same node_modules as `deps`, minus two Go binaries.
-# esbuild (a drizzle-kit dependency) and the native `tsc` are written in Go, so
-# Trivy flags them for Go standard library CVEs we can't patch ourselves.
-# `drizzle-kit migrate` doesn't use either one, so we delete them here.
-# esbuild's binary is hard-linked in two places, hence the three paths.
-# ============================================
-FROM deps AS migrator-deps
-
-RUN find node_modules/.pnpm -type f -size +1M \
-      \( -path '*/node_modules/esbuild/bin/esbuild' \
-      -o -path '*/node_modules/@esbuild/*/bin/esbuild' \
-      -o -path '*/node_modules/@typescript/*/lib/tsc' \) \
-      -print -delete
-
-# ============================================
-# migrator: runs the Drizzle SQL migrations, then exits.
-# The runtime image doesn't include drizzle-kit, so run this one as a
-# separate job before (or alongside) each deploy:
-#   docker build --target migrator -t nextjs-boilerplate-migrate .
-#   docker run --rm --env-file .env nextjs-boilerplate-migrate
-# ============================================
-FROM pnpm AS migrator
-
-# Nothing here needs npm or npx at runtime, so remove them.
-RUN rm -rf \
-    /usr/local/lib/node_modules/npm \
-    /usr/local/bin/npm \
-    /usr/local/bin/npx
-
-WORKDIR /app
-
-COPY --from=migrator-deps /app/node_modules ./node_modules
-COPY package.json drizzle.config.ts ./
-COPY migrations ./migrations
-
-CMD ["pnpm", "exec", "drizzle-kit", "migrate"]
-
-# ============================================
 # runner: the image that serves the app
 # ============================================
 FROM base AS runner

@@ -1,7 +1,12 @@
 # Testing
 
-Three layers: fast unit tests with Vitest, database tests with pgTAP, and browser
-end-to-end tests with Playwright.
+There are three layers: fast unit tests with Vitest, database tests with pgTAP,
+and browser end-to-end tests with Playwright.
+
+```mermaid
+flowchart LR
+  U["Unit tests (Vitest)<br/>schemas, pure logic,<br/>rate-limit and IP rules"] --> D["Database tests (pgTAP)<br/>grants, RLS, functions,<br/>storage policies, triggers"] --> E["End-to-end (Playwright)<br/>real sign-up, account<br/>and admin flows"]
+```
 
 ```bash
 pnpm test              # Vitest, single run
@@ -13,24 +18,24 @@ pnpm test:e2e          # Playwright
 
 ## Unit tests (Vitest)
 
-Configuration: `vitest.config.mts`.
+Configuration is in `vitest.config.mts`.
 
-- Environment `jsdom`, globals enabled, setup file `vitest.setup.ts` (registers
-  the `@testing-library/jest-dom` matchers and runs Testing Library `cleanup`
-  after each test).
+- The environment is `jsdom` with globals enabled. The setup file
+  `vitest.setup.ts` registers the `@testing-library/jest-dom` matchers and runs
+  Testing Library `cleanup` after each test.
 - Test files sit next to the code: `*.test.ts` or `*.test.tsx`.
-- Path aliases mirror `tsconfig.json`. **If you add an alias to one, add it to
-  the other.** Vitest does not read tsconfig paths.
+- Path aliases mirror `tsconfig.json`. **If you add an alias to one, add it to the
+  other.** Vitest doesn't read tsconfig paths.
 - `server-only` is aliased to `vitest.server-only.ts`, so server modules can be
   imported in tests.
-- Placeholder environment: `SKIP_ENV_VALIDATION=1`, `NEXT_PUBLIC_APP_URL` and
-  `NEXT_PUBLIC_APP_NAME`. Validation is skipped, so schema defaults do not apply.
+- The placeholder environment is `SKIP_ENV_VALIDATION=1`, `NEXT_PUBLIC_APP_URL` and
+  `NEXT_PUBLIC_APP_NAME`. Validation is skipped, so schema defaults don't apply.
   Pass the values a test needs explicitly.
 - `e2e/` is excluded, because Playwright specs would otherwise match Vitest's
   default `*.spec.ts` glob.
-- Coverage includes `src/**/*.{ts,tsx}` and excludes type declarations, the
-  shadcn primitives (`src/shared/components/ui`), `src/shared/env`, `src/proxy.ts`
-  and `src/instrumentation.ts`.
+- Coverage includes `src/**/*.{ts,tsx}` and excludes type declarations, the shadcn
+  primitives (`src/shared/components/ui`), `src/shared/env`, `src/proxy.ts` and
+  `src/instrumentation.ts`.
 
 ### What is tested today
 
@@ -48,12 +53,12 @@ Configuration: `vitest.config.mts`.
 
 ### Patterns
 
-**Schemas.** Test valid input, each rule's failure message, and the absence of
+**Schemas.** Test valid input, the failure message of each rule, and the absence of
 fields that must never be accepted (such as `userId` or `role`). See
 `src/features/settings/schemas/profile-schema.test.ts`.
 
-**Modules with side effects.** Mock collaborators with `vi.mock`, then import
-the module under test dynamically so the mock applies:
+**Modules with side effects.** Mock collaborators with `vi.mock`, then import the
+module under test dynamically so the mock applies:
 
 ```ts
 const reportError = vi.fn();
@@ -62,21 +67,20 @@ vi.mock("~/lib/error-reporter", () => ({ reportError }));
 const { checkRateLimit } = await import("./check");
 ```
 
-**Pure logic first.** `resolve-client-ip.ts`, `request-kind.ts` and
-`image-type.ts` have no Next.js or environment imports precisely so they can be
-tested without mocks. Prefer extracting logic into pure functions.
+**Pure logic first.** `resolve-client-ip.ts`, `request-kind.ts` and `image-type.ts`
+have no Next.js or environment imports, precisely so they can be tested without
+mocks. Prefer extracting logic into pure functions.
 
-**Not covered by unit tests.** Server Actions, services, repositories (they need
-a database), the proxy and the limiters themselves (they need Redis). Cover
-database behaviour with pgTAP and user flows with Playwright.
+**What unit tests don't cover.** Server Actions, services and repositories need a
+database, and the proxy and the limiters themselves need Redis. Cover database
+behaviour with pgTAP and user flows with Playwright.
 
 ## Database tests (pgTAP)
 
-`supabase/tests/database/*.test.sql`, run with `pnpm db:test`
-(`supabase test db`) against the local stack. Each file is a transaction that
-rolls back, and impersonates users with
-`set_config('request.jwt.claims', ...)` and `set role authenticated`, the same
-mechanism as `withRls`.
+The tests live in `supabase/tests/database/*.test.sql` and run with `pnpm db:test`
+(`supabase test db`) against the local stack. Each file is a transaction that rolls
+back, and it impersonates users with `set_config('request.jwt.claims', ...)` and
+`set role authenticated`, the same mechanism as `withRls`.
 
 | File                   | Covers                                                                                                    |
 | ---------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -88,24 +92,21 @@ mechanism as `withRls`.
 | `006_storage_avatars`  | bucket settings and `storage.objects` policies                                                            |
 | `007_auth_triggers`    | profile creation and mirroring, role in metadata ignored, welcome failure tolerated                       |
 
-When a table, column grant or function changes, change the tests in the same
-pull request. `001` fails when a table appears in `app` that it does not list.
+When a table, column grant or function changes, change the tests in the same pull
+request. `001` fails when a table appears in `app` that it doesn't list.
 
-**These tests have not run against the Supabase stack.** So far they have run on
-a local Postgres 16 with the upstream `supabase/auth` (v2.199.0) and
-`supabase/storage` (v1.106.5) migrations and hand-made platform roles. Run
-`pnpm db:test` against the real local stack before trusting them. Policies on
-`storage.objects` and triggers on `auth.users` in particular depend on how the
-hosted project is set up; see
-[Deployment](../operations/deployment.md#check-on-a-hosted-project).
+Policies on `storage.objects` and triggers on `auth.users` depend on how the hosted
+project is set up, so see
+[Deployment](../operations/deployment.md#check-on-a-hosted-project) for what only a
+hosted project can confirm.
 
-Two things to know when adding tests: `auth.sessions.created_at` has no default,
-so set it (a NULL reads as an expired session), and Storage refuses a direct
-`delete` unless `storage.allow_delete_query` is set.
+Two things to know when adding tests: `auth.sessions.created_at` has no default, so
+set it (a NULL reads as an expired session), and Storage refuses a direct `delete`
+unless `storage.allow_delete_query` is set.
 
 ## End-to-end tests (Playwright)
 
-Configuration: `playwright.config.ts`. Specs live in `e2e/`.
+Configuration is in `playwright.config.ts`, and the specs live in `e2e/`.
 
 Prerequisites:
 
@@ -117,17 +118,17 @@ pnpm exec playwright install chromium   # once
 pnpm test:e2e
 ```
 
-Behaviour:
+How it behaves:
 
-- Starts `pnpm start` and waits for `/api/health`. Outside CI it reuses a server
-  already listening on the base URL (for example `pnpm dev`).
-- Set `E2E_BASE_URL` to test an already running instance; no server is started.
-- Chromium only by default (extra browsers are commented in the config).
-- 50 s per-test timeout; files run in parallel; in CI two retries and one worker;
-  trace on first retry; HTML report in `playwright-report/`.
+- It starts `pnpm start` and waits for `/api/health`. Outside CI it reuses a server
+  that's already listening on the base URL (for example `pnpm dev`).
+- Set `E2E_BASE_URL` to test an already running instance, and no server is started.
+- It uses Chromium only by default (extra browsers are commented out in the config).
+- Each test gets 50 s. Files run in parallel; in CI there are two retries and one
+  worker, a trace on the first retry, and an HTML report in `playwright-report/`.
 - The helpers need `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `DIRECT_URL` from
   `.env` (they create users through the Auth admin API and promote admins with
-  SQL), and `MAILPIT_URL` (default `http://127.0.0.1:54324`) to read codes.
+  SQL), plus `MAILPIT_URL` (default `http://127.0.0.1:54324`) to read codes.
 - Keep rate limiting off (`RATE_LIMIT_ENABLED=false`) unless you run Redis.
 
 ### Existing specs
@@ -140,28 +141,28 @@ Behaviour:
 | `e2e/admin.spec.ts`   | the real stack              | admin pages are 404 for users; a ban ends the user's session at once                                                                                                                                  |
 
 `e2e/helpers/mailpit.ts` exposes `getLatestOtpFor(email, subject)`. It polls
-Mailpit's API for the newest message with that subject and extracts the 6-digit
-code from the HTML. It only works against Mailpit.
-`e2e/helpers/users.ts` creates confirmed users directly (`createUser`), waits for
-hydration (`open`) and signs in (`signIn`).
+Mailpit's API for the newest message with that subject and pulls the 6-digit code
+out of the HTML, so it only works against Mailpit. `e2e/helpers/users.ts` creates
+confirmed users directly (`createUser`), waits for hydration (`open`) and signs in
+(`signIn`).
 
 ### Writing an e2e test
 
 - Use unique data (`uniqueEmail("tag")`).
-- Create users with `createUser`; sign up through the UI only when sign-up is
-  what you test.
-- Prefer stable selectors (`input[name="email"]`, `data-slot`, roles) over text
-  that may be reworded.
-- Open pages with `open(page, url)`, which waits for the network to go idle:
-  text typed before React hydrates is thrown away.
-- Wait for state with `expect(...).toHaveURL` or visibility assertions rather
-  than fixed sleeps.
+- Create users with `createUser`. Sign up through the UI only when sign-up is what
+  you're testing.
+- Prefer stable selectors (`input[name="email"]`, `data-slot`, roles) over text that
+  might get reworded.
+- Open pages with `open(page, url)`, which waits for the network to go idle. Text
+  typed before React hydrates is thrown away.
+- Wait for state with `expect(...).toHaveURL` or visibility assertions rather than
+  fixed sleeps.
 
 ## Continuous integration
 
-CI runs typecheck, lint and unit tests in `quality`, then `database-and-e2e`:
-the Supabase CLI stack, pgTAP and the whole Playwright suite. See
-[CI/CD](../operations/ci-cd.md); that job has not been run yet.
+CI runs typecheck, lint and unit tests in `quality`. Then `database-and-e2e` starts
+the Supabase CLI stack and runs pgTAP and the whole Playwright suite. See
+[CI/CD](../operations/ci-cd.md).
 
 ## Before you push
 

@@ -1,8 +1,8 @@
 # Theming
 
-Colours, fonts, layout and sidebar behaviour are all configurable. Visitors on
-public pages get light, dark or system mode; signed-in users also get the full
-theme customizer in the dashboard.
+You can configure colors, fonts, layout and sidebar behavior. Visitors on public
+pages get light, dark or system mode, and signed-in users also get the full theme
+customizer in the dashboard.
 
 ## How it is wired
 
@@ -15,7 +15,13 @@ theme customizer in the dashboard.
 | Server-side render    | `getThemePreference()` reads the cookie so the first paint is correct                                     |
 | Public pages          | `@wrksz/themes` `ThemeProvider` (class `dark` on `<html>`, system aware)                                  |
 
-Defaults are in `DEFAULT_THEME_PREFERENCE` (`src/shared/constants/theme.ts`):
+```mermaid
+flowchart LR
+  C["theme customizer"] --> Z["Zustand store"] --> K["dashboard-theme cookie<br/>24 hours, SameSite=Strict"]
+  K --> S["getThemePreference() on the server"] --> H["Correct theme on first paint"]
+```
+
+The defaults are in `DEFAULT_THEME_PREFERENCE` (`src/shared/constants/theme.ts`):
 
 | Preference           | Default      | Options                                                                                               |
 | -------------------- | ------------ | ----------------------------------------------------------------------------------------------------- |
@@ -29,18 +35,18 @@ Defaults are in `DEFAULT_THEME_PREFERENCE` (`src/shared/constants/theme.ts`):
 | `sidebarVariant`     | `sidebar`    | `sidebar`, `floating`, `inset`                                                                        |
 | `sidebarCollapsible` | `icon`       | `offcanvas`, `icon`, `none`                                                                           |
 
-The cookie lasts 24 hours, `SameSite=Strict`. The customizer panel opens from the
-dashboard header.
+The cookie lasts 24 hours and is `SameSite=Strict`. The customizer panel opens from
+the dashboard header.
 
 ## Change the default look
 
-Edit the `:root` and `.dark` blocks in `src/styles/globals.css`. Colours use
+Edit the `:root` and `.dark` blocks in `src/styles/globals.css`. Colors use
 `oklch()`. The tokens follow shadcn/ui naming (`--background`, `--foreground`,
 `--primary`, `--secondary`, `--muted`, `--accent`, `--destructive`, `--border`,
-`--ring`, `--chart-1` to `--chart-5`, `--sidebar-*`, `--radius`, shadow
-variables). Components read the tokens, so changing them restyles the app.
+`--ring`, `--chart-1` to `--chart-5`, `--sidebar-*`, `--radius` and the shadow
+variables). Components read these tokens, so changing them restyles the whole app.
 
-To change which preset is selected for new visitors, set `themePreset` in
+To change which preset new visitors start with, set `themePreset` in
 `DEFAULT_THEME_PREFERENCE`.
 
 ## Add a preset
@@ -63,36 +69,36 @@ To change which preset is selected for new visitors, set `themePreset` in
 
 2. Import it in `src/styles/globals.css` with the other presets.
 3. Add `"my-brand"` to `THEME_PRESETS` in `src/shared/constants/theme.ts`.
-4. Nothing else is needed for it to appear: the customizer in
+4. That's all it needs to show up. The customizer in
    `src/features/theme/components/theme-customizer.tsx` builds its preset list from
    `THEME_PRESETS`.
 
 ## Add a font
 
-Fonts are self-hosted so builds never need access to Google Fonts (useful for
-air-gapped Docker builds).
+Fonts are self-hosted so builds never need access to Google Fonts, which helps with
+air-gapped Docker builds.
 
-1. `pnpm add @fontsource-variable/<font>` (or `@fontsource/<font>` for static
+1. Run `pnpm add @fontsource-variable/<font>` (or `@fontsource/<font>` for static
    weights).
-2. Import it in `src/styles/fonts.css` and define a `--font-<name>` custom
-   property in the `:root` block there.
+2. Import it in `src/styles/fonts.css` and define a `--font-<name>` custom property
+   in the `:root` block there.
 3. Add an entry to `fontRegistry` in `src/shared/lib/fonts.ts`
    (`{ label, cssVar }`). It then appears in the customizer.
 
-Public and auth pages use `--font-geist` for body and `--font-montserrat` for
+Public and auth pages use `--font-geist` for body text and `--font-montserrat` for
 headings, set in their group layouts.
 
 ## Dark mode transitions
 
 `src/styles/dark-mode-transition.css` and the `use-circular-transition` hook
-provide the animated switch between light and dark. Remove the hook call in the
-toggle components to disable it.
+provide the animated switch between light and dark. To turn it off, remove the hook
+call in the toggle components.
 
 ## Right-to-left
 
 Choose RTL in the customizer or set `pageDirection: "rtl"`. Components are
-generated with RTL support (`"rtl": true` in `components.json`), and layout uses
-logical utilities such as `ms-*` and `me-*`. Prefer those over `ml-*`/`mr-*` in
+generated with RTL support (`"rtl": true` in `components.json`), and the layout uses
+logical utilities such as `ms-*` and `me-*`. Prefer those over `ml-*` and `mr-*` in
 new code.
 
 ## Branding checklist

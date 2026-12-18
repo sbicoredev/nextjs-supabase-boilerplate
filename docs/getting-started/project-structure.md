@@ -1,5 +1,7 @@
 # Project structure
 
+Where things live, and the few rules that keep the layout consistent.
+
 ```
 src/
   app/                    Routing only: pages and layouts call into features and server
@@ -35,12 +37,12 @@ e2e/                      Playwright specs and helpers
 scripts/                  seed.ts, set-app-password.ts, start-standalone.sh
 ```
 
-## Rules that keep it tidy
+## Ground rules
 
-- `src/app` holds routing. Logic lives in `features/*` and `server/*`.
+- `src/app` is for routing. Logic lives in `features/*` and `server/*`.
 - A feature folder is self-contained: `server/` (db-schema, repository, service),
   `schemas.ts`, `actions/`, `hooks/`, `components/`, and an `index.ts` that
-  exports only client-safe code. Keep `server/` modules out of the barrel.
+  exports only client-safe code. Keep `server/` modules out of that barrel.
 - Modules that must never reach the browser start with `import "server-only"`.
 - Only `src/server/db/client.ts` creates database connections, and it exports
   `withRls` and `asServer`, not the Drizzle instance.

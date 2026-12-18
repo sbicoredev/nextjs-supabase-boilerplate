@@ -1,7 +1,15 @@
 # Development workflow
 
-How to propose a change to this repository. The short version lives in
-[`CONTRIBUTING.md`](../../CONTRIBUTING.md); this page has the detail.
+How to propose a change to this repository. The short version is in
+[`CONTRIBUTING.md`](../../CONTRIBUTING.md), and this page has the detail.
+
+```mermaid
+flowchart LR
+  B["Create a branch<br/>type/description"] --> C["Make the change<br/>with tests and docs"]
+  C --> K["Commit<br/>hook checks branch, runs ultracite fix"]
+  K --> L["Run the checks<br/>typecheck, lint, test, db:test"]
+  L --> PR["Open a PR<br/>CI runs the same checks and more"]
+```
 
 ## Setup
 
@@ -17,16 +25,17 @@ pnpm db:seed               # local admin: admin@example.com / Admin123!
 pnpm dev
 ```
 
-Requires Node >= 26.15, pnpm >= 12.29 and Docker. `pnpm install` also installs
-the Husky hooks (the `prepare` script).
+You'll need Node >= 26.15, pnpm >= 12.29 and Docker. `pnpm install` also installs the
+Husky hooks (the `prepare` script).
 
 ## Branch names
 
-Enforced by `.husky/pre-commit`, which rejects the commit otherwise.
+`.husky/pre-commit` enforces these and rejects the commit otherwise.
 
-Format: `<type>/<description>`
+The format is `<type>/<description>`:
 
-- Types: `feature`, `hotfix`, `bugfix`, `refactor`, `test`, `chore`, `docs`.
+- The type is one of `feature`, `hotfix`, `bugfix`, `refactor`, `test`, `chore` or
+  `docs`.
 - The description starts with a letter and uses letters, numbers and hyphens.
 - `main` is also allowed.
 
@@ -37,22 +46,22 @@ docs/add-deployment-guide
 chore/update-docker-compose
 ```
 
-Not allowed: `feature/Add_avatars` (underscore), `feature/123-avatars` (starts with
-a digit), `fix/login` (unknown type), `my-branch` (no type).
+These are not allowed: `feature/Add_avatars` (underscore), `feature/123-avatars`
+(starts with a digit), `fix/login` (unknown type) and `my-branch` (no type).
 
-The hook's pattern is `main|^(feature|...)/...`. The `main` alternative is not
+The hook's pattern is `main|^(feature|...)/...`. The `main` alternative isn't
 anchored, so any branch whose name merely **contains** `main` (for example
-`domain-fix`) also passes. Do not rely on that.
+`domain-fix`) also passes. Don't rely on that.
 
 ## What runs on commit
 
 `lint-staged` runs `ultracite fix` on staged files with these extensions: `js`,
-`jsx`, `ts`, `tsx`, `json`, `jsonc`, `css`, `scss`, `md`, `mdx`. Fixes are applied
-to the staged files automatically. Commits are not type-checked or tested locally,
-so run the checks below yourself.
+`jsx`, `ts`, `tsx`, `json`, `jsonc`, `css`, `scss`, `md` and `mdx`. Fixes are applied
+to the staged files automatically. Commits aren't type-checked or tested locally, so
+run the checks below yourself.
 
-Biome also formats Markdown, so after writing or editing documentation run
-`pnpm lint:fix`, then `pnpm lint`, which must exit 0.
+Biome also formats Markdown, so after writing or editing documentation, run
+`pnpm lint:fix` and then `pnpm lint`, which must exit 0.
 
 ## Before opening a pull request
 
@@ -62,10 +71,9 @@ pnpm db:test         # when you touched supabase/ (needs the stack running)
 pnpm build && pnpm test:e2e   # when you touched auth, routing, the proxy or headers
 ```
 
-`pnpm test:e2e` needs `pnpm build` and the local Supabase stack running; the
-auth, account and admin specs also read codes from Mailpit. CI runs the same
-checks plus a build, Docker image scan and a dependency audit. See
-[CI/CD](../operations/ci-cd.md).
+`pnpm test:e2e` needs `pnpm build` and the local Supabase stack running, and the auth,
+account and admin specs also read codes from Mailpit. CI runs the same checks plus a
+build, a Docker image scan and a dependency audit. See [CI/CD](../operations/ci-cd.md).
 
 ### Checklist (from the PR template)
 
@@ -98,27 +106,27 @@ See [Writing docs](writing-docs.md) for the documentation rules.
 | Dependency update      | Change `package.json`, run `pnpm install`, commit `pnpm-lock.yaml`                                                                                                                                    |
 | Node or pnpm version   | Update `package.json` `engines`, `Dockerfile` and `.github/workflows/ci.yaml` together                                                                                                                |
 
-A rule worth repeating: ids that identify the current user always come from
+One rule is worth repeating: ids that identify the current user always come from
 `ctx.user.id` (or `ctx.claims.sub`), never from an action's input.
 
 ## Writing commits and pull requests
 
-- One logical change per pull request.
-- Commit messages: an imperative summary line ("Add notification preferences"),
-  then a body explaining why if it is not obvious.
-- In the PR description answer "what and why" and link the issue.
-- Keep unrelated formatting changes out. The formatter runs on staged files, so
-  your diff should already be clean.
+- Keep to one logical change per pull request.
+- Write commit messages with an imperative summary line ("Add notification
+  preferences"), then a body explaining why if it isn't obvious.
+- In the PR description, answer "what and why" and link the issue.
+- Keep unrelated formatting changes out. The formatter runs on staged files, so your
+  diff should already be clean.
 
 ## Reporting bugs and requesting features
 
-Use the issue templates in `.github/ISSUE_TEMPLATE/`. For security problems do
-**not** open a public issue; follow [`SECURITY.md`](../../SECURITY.md).
+Use the issue templates in `.github/ISSUE_TEMPLATE/`. For security problems, **don't**
+open a public issue. Follow [`SECURITY.md`](../../SECURITY.md) instead.
 
 ## Troubleshooting the hook
 
-- **"Branch name ... does not match naming convention"**: rename with
+- **"Branch name ... does not match naming convention":** rename the branch with
   `git branch -m <type>/<description>`.
-- **Hook does not run**: run `pnpm install` (or `pnpm prepare`) to install Husky.
-- **`ultracite` modified files after staging**: stage the changes again and
-  recommit.
+- **The hook doesn't run:** run `pnpm install` (or `pnpm prepare`) to install Husky.
+- **`ultracite` modified files after staging:** stage the changes again and commit
+  again.

@@ -89,8 +89,6 @@ jobs:
         env:
           SKIP_ENV_VALIDATION: "1"
 
-  # UNVERIFIED: written without being able to run it (no Docker where it was
-  # authored). The first run on GitHub is the real test; see docs/operations/ci-cd.md.
   database-and-e2e:
     name: Database tests (pgTAP) and end-to-end (Playwright)
     runs-on: ubuntu-latest
