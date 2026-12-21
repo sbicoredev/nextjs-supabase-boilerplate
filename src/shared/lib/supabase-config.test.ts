@@ -3,7 +3,17 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import {
+  AVATAR_MAX_BYTES,
+  OTP_LENGTH,
+  PASSWORD_LENGTH,
+} from "~/constants/limits";
+
 const root = path.resolve(import.meta.dirname, "../../..");
+const BUCKET_LIMIT = /values \('avatars'[^)]*?, (\d+), array/u;
+const BODY_LIMIT = /bodySizeLimit:\s*"(\d+)mb"/u;
+const MIB = 1024 * 1024;
+const STORAGE_LIMIT_MIB = /^(\d+)MiB$/u;
 const SESSION_MAX_AGE_DAYS =
   /session_max_age\(\)[\s\S]*?interval '(\d+) days'/u;
 
@@ -40,5 +50,34 @@ describe("supabase/config.jsonc", () => {
     const days = Number(SESSION_MAX_AGE_DAYS.exec(migrations)?.[1]);
     expect(days).toBeGreaterThan(0);
     expect(config.auth.sessions.timebox).toBe(`${days * 24}h`);
+  });
+
+  it("matches the OTP and password rules in the TypeScript validators", () => {
+    expect(config.auth.email.otp_length).toBe(OTP_LENGTH);
+    expect(config.auth.minimum_password_length).toBe(PASSWORD_LENGTH.min);
+  });
+});
+
+describe("avatar size limit", () => {
+  const read = (file: string) => readFileSync(path.join(root, file), "utf8");
+
+  it("is the same in the Storage bucket as in the app", () => {
+    const limit = Number(
+      BUCKET_LIMIT.exec(
+        read("supabase/migrations/20261212081619_security.sql")
+      )?.[1]
+    );
+    expect(limit).toBe(AVATAR_MAX_BYTES);
+  });
+
+  it("fits under the project-wide Storage limit", () => {
+    const text = String(readConfig().storage.file_size_limit);
+    const mib = Number(STORAGE_LIMIT_MIB.exec(text)?.[1]);
+    expect(mib * MIB).toBeGreaterThanOrEqual(AVATAR_MAX_BYTES);
+  });
+
+  it("fits in the Server Action body limit, with room for form overhead", () => {
+    const mb = Number(BODY_LIMIT.exec(read("next.config.ts"))?.[1]);
+    expect(mb * MIB).toBeGreaterThan(AVATAR_MAX_BYTES);
   });
 });

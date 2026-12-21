@@ -11,12 +11,12 @@ import {
 } from "~/components/ui/popover";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { Separator } from "~/components/ui/separator";
+import type { NotificationSummary } from "~/domain/notification";
 
 import {
   useMarkAllNotificationsRead,
   useNotifications,
 } from "../hooks/use-notifications";
-import type { NotificationSummary } from "../types";
 import { Notifications } from "./notifications";
 
 type Props = {

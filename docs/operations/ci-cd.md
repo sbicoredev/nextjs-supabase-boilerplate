@@ -54,6 +54,9 @@ The job environment is `NODE_ENV=production`, `NEXT_PUBLIC_APP_URL`,
 2. `pnpm exec supabase start` applies `supabase/migrations` and starts Auth, Storage
    and Mailpit.
 3. `pnpm db:test` runs the pgTAP files in `supabase/tests/database`.
+   (Later, once `.env` exists, a Valkey + REST shim is started and the two
+   integration test files run: the database layer and the rate limiter. See
+   [Testing](../guides/testing.md#integration-tests-database-layer-and-rate-limiting).)
 4. **Configure the app.** The job runs `supabase status -o env` and fails with a
    clear message unless `PUBLISHABLE_KEY` starts with `sb_publishable_` and
    `SECRET_KEY` with `sb_secret_` (so a renamed variable in a future CLI fails

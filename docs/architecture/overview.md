@@ -86,7 +86,7 @@ sequenceDiagram
 - `SUPABASE_PUBLISHABLE_KEY` handles ordinary Auth calls.
 - `SUPABASE_SECRET_KEY` bypasses RLS. The app uses it to send `Sb-Forwarded-For`
   (so Supabase rate-limits the visitor's IP instead of the server's) and, through
-  `createAdminClient()`, to ban and delete users and remove avatars. Those admin
+  `createAdminClient()` (`src/server/supabase/admin-client.ts`), to ban and delete users and remove avatars. Those admin
   calls always happen after the database has authorized the caller. Supabase
   rejects secret keys sent with a browser-like `User-Agent`, so the visitor's
   agent is never forwarded.

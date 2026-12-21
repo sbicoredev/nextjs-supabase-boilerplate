@@ -12,7 +12,10 @@ import {
   SIGNUP_EMAIL_COOKIE,
 } from "~/constants/auth";
 import { ActionError } from "~/server/actions/action-error";
-import { authRoutesActionClient } from "~/server/actions/client";
+import {
+  authRoutesActionClient,
+  rateLimitedPublicAction,
+} from "~/server/actions/client";
 import { clearOtpAttempts, limitOtpAttempts } from "~/server/rate-limit/otp";
 import { getSafeRedirectPath } from "~/utils/safe-redirect";
 
@@ -107,7 +110,7 @@ export const resetPasswordAction = authRoutesActionClient
     redirect(AUTH_REDIRECT_PATHS.afterPassReset);
   });
 
-export const signOutAction = authRoutesActionClient
+export const signOutAction = rateLimitedPublicAction
   .metadata({ actionName: "signOutAction" })
   .action(async () => {
     await signOut();

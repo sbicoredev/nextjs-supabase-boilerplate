@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
+import { NotificationSettings } from "~/features/notification";
 import { getPreferences } from "~/features/notification/server/notification-service";
-import { NotificationSettings } from "~/features/settings";
 import { requireSession } from "~/server/auth/guards";
 
 export const metadata: Metadata = {

@@ -40,12 +40,16 @@ scripts/                  seed.ts, set-app-password.ts, start-standalone.sh
 ## Ground rules
 
 - `src/app` is for routing. Logic lives in `features/*` and `server/*`.
-- A feature folder is self-contained: `server/` (db-schema, repository, service),
+- A feature folder is self-contained: `server/` (repository, service),
   `schemas.ts`, `actions/`, `hooks/`, `components/`, and an `index.ts` that
   exports only client-safe code. Keep `server/` modules out of that barrel.
 - Modules that must never reach the browser start with `import "server-only"`.
 - Only `src/server/db/client.ts` creates database connections, and it exports
   `withRls` and `asServer`, not the Drizzle instance.
-- Only `src/server/supabase/clients.ts` creates Supabase clients. There is no
+- Only `src/server/supabase/` creates Supabase clients. `createAuthClient` returns
+  just `.auth` (it may carry the secret key), and `admin-client.ts`, which bypasses
+  RLS, may be imported only by three audited files (enforced by lint). There is no
   browser client.
+- Layers only import downward: `app → widgets → features → server → shared`. See
+  [Dependency rules](../architecture/dependency-rules.md).
 - Import with the `~/` aliases (`~/server/...`, `~/features/...`, `~/env/...`).

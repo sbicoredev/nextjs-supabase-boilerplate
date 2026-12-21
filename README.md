@@ -60,7 +60,7 @@ More in the [architecture overview](docs/architecture/overview.md) and
 | Testing        | Vitest, Playwright, pgTAP (`supabase test db`)                            |
 | Local infra    | Supabase CLI (Postgres, Auth, Storage, Mailpit) + Docker Compose (Valkey) |
 
-You'll need **Node >= 26.15**, **pnpm >= 12.29** and Docker (for the local
+You'll need **Node 26+**, **pnpm 12.29** (pinned in `packageManager`; pnpm 10+ switches to it by itself) and Docker (for the local
 Supabase stack).
 
 ## Features
@@ -106,6 +106,11 @@ Mail from the local stack shows up in Mailpit at http://localhost:54324.
 `pnpm db:reset` recreates the database and wipes the `app_server` password, so
 run `pnpm db:app-password` and `pnpm db:seed` again afterwards.
 
+**Forking this?** Run `pnpm init:project --slug my-app --name "My App"` first (add
+`--dry-run` to preview). It renames the project and nothing in the template points
+at anyone else; [Make it yours](docs/getting-started/make-it-yours.md) is the full
+checklist.
+
 ## Scripts
 
 | Script                                    | What it does                                                                                       |
@@ -121,6 +126,7 @@ run `pnpm db:app-password` and `pnpm db:seed` again afterwards.
 | `pnpm db:push`                            | `supabase db push --remote`: apply migrations to the linked hosted project (try `--dry-run` first) |
 | `pnpm db:app-password` / `db:seed`        | Set the `app_server` password; create the local admin                                              |
 | `pnpm docker:up` / `docker:down`          | Valkey + REST shim                                                                                 |
+| `pnpm init:project`                       | Rename the template for your fork (slug, name, owner, repo, license holder)                        |
 
 Every script is listed in the [scripts reference](docs/reference/scripts.md), and
 the [Makefile](docs/reference/makefile.md) wraps most of them.
@@ -156,17 +162,19 @@ whatever the client chose to send. See
 src/
   app/                    Routing only; pages and layouts call into features and server
     (auth)/ (dashboard)/ (site)/   route groups
-    api/                  session, avatars, health
+    api/                  session, sessions, notifications, avatars, health (apiRoute)
     auth/callback/        OAuth code exchange
+  widgets/                page shell that composes features (dashboard sidebar, site header and footer)
   features/               one folder per feature (auth, settings, notification, admin, theme)
   server/
+    api/                  apiRoute(): IP limit, session, user limit for GET endpoints
     actions/              next-safe-action client hierarchy, error handling
     auth/                 getCurrentSession, guards, device recording
-    db/                   Drizzle client (withRls, asServer), schema aggregator, TLS
-    supabase/             server clients, cookie options, Sb-Forwarded-For key choice
+    db/                   Drizzle client (withRls, asServer), tables/, repositories/, rpc.ts, TLS
+    supabase/             clients (auth-only and admin), cookie options, Sb-Forwarded-For key choice
     storage/              avatar bucket helpers, image type detection
-    rate-limit/           Upstash limiters, request classification, OTP limits
-  shared/                 components, validated env, constants, hooks, utils
+    rate-limit/           POLICIES table, enforce API, request classification, OTP limits
+  shared/                 components (incl. form/), domain types, validated env, constants, hooks, utils
   configs/                site, dashboard navigation and auth configuration
   proxy.ts                session refresh, page rate limit, first dashboard gate
 supabase/
@@ -187,7 +195,7 @@ an action gets its rate limit and access control.
 ```mermaid
 flowchart TD
   P["publicAction<br/>logging and error handling"]
-  P --> RP["rateLimitedPublicAction<br/>+ general IP rate limit"]
+  P --> RP["rateLimitedPublicAction<br/>+ page IP rate limit"]
   P --> AR["authRoutesActionClient<br/>+ stricter auth rate limit"]
   P --> A["authenticatedAction<br/>+ requires a session"]
   A --> RA["rateLimitedAuthenticatedAction<br/>+ per-user rate limit"]
@@ -195,7 +203,8 @@ flowchart TD
 ```
 
 Throw `ActionError` for messages that are safe to show to the user. Anything
-else is masked and reported. See [server actions](docs/architecture/server-actions.md).
+else is masked and reported. See [server actions](docs/architecture/server-actions.md)
+and the [dependency rules](docs/architecture/dependency-rules.md) for what may import what.
 
 ## Docker
 

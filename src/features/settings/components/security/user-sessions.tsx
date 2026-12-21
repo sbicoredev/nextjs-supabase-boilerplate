@@ -14,12 +14,15 @@ import { useRevokeSession } from "../../hooks/use-revoke-session";
 
 export const UserSessions = () => {
   const auth = useAuth();
-  const { data: sessions, isPending } = useListSessions();
+  const { data: sessions, isPending, dataUpdatedAt } = useListSessions();
 
   const { mutate: revokeOtherSessions, isPending: isTerminatingAll } =
     useRevokeOtherSessions();
-  const { mutate: revokeSession, isPending: isTerminating } =
-    useRevokeSession();
+  const {
+    mutate: revokeSession,
+    isPending: isTerminating,
+    variables: terminatingVars,
+  } = useRevokeSession();
 
   return (
     <div className="space-y-4">
@@ -46,11 +49,10 @@ export const UserSessions = () => {
                     )}
                   </p>
                   <p>
-                    {ua?.getBrowser().name} • {ua?.getBrowser().version}
+                    {ua.getBrowser().name} • {ua.getBrowser().version}
                   </p>
                   <p className="text-xs">
-                    IP:
-                    {`${session.ip ?? "Unknown"} ${new Date(session.createdAt).toDateString()} ${new Date(session.createdAt).toLocaleTimeString()}`}
+                    {`IP: ${session.ip ?? "Unknown"} · signed in ${new Date(session.createdAt).toDateString()} ${new Date(session.createdAt).toLocaleTimeString()}`}
                   </p>
                 </div>
                 {session.id !== auth.session.id && (
@@ -58,10 +60,12 @@ export const UserSessions = () => {
                     className="ms-auto"
                     onClick={() => revokeSession({ sessionId: session.id })}
                     size="sm"
-                    spin={isTerminating}
+                    spin={
+                      isTerminating && terminatingVars?.sessionId === session.id
+                    }
                     variant="destructive"
                   >
-                    <LogOutIcon className="mr-1 h-4 w-4" />
+                    <LogOutIcon className="me-1 h-4 w-4" />
                     Revoke
                   </ButtonSpinner>
                 )}
@@ -73,10 +77,12 @@ export const UserSessions = () => {
       )}
       <div className="flex justify-between">
         <p className="text-xs text-muted-foreground">
-          Last checked: {new Date().toDateString()}
+          Last checked:{" "}
+          {dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString() : "—"}
         </p>
         <ButtonSpinner
-          disabled={sessions?.length === 0}
+          // The current session is always listed, so "others" exist only above 1.
+          disabled={(sessions?.length ?? 0) <= 1}
           onClick={() => revokeOtherSessions()}
           size="sm"
           spin={isTerminatingAll}

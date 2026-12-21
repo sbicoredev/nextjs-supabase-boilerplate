@@ -98,7 +98,7 @@ Drizzle only writes migrations and never applies them. See
 | File                  | Purpose                                                                                                                                |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `Makefile`            | Shortcuts and multi-step workflows. See [Makefile](makefile.md)                                                                        |
-| `package.json`        | Scripts, dependencies, `engines` (Node >= 26.15, pnpm >= 12.29), `lint-staged`                                                         |
+| `package.json`        | Scripts, dependencies, `engines` (Node 22.22.2+/24.15+/26+, pnpm >= 12.29), `packageManager`, `lint-staged`                            |
 | `pnpm-workspace.yaml` | Build-script allow list (`allowBuilds`: `@parcel/watcher`, `@swc/core`, `esbuild`, `sharp`) and an Ultracite setting (`skills: false`) |
 | `pnpm-lock.yaml`      | Lockfile; CI installs with `--frozen-lockfile`                                                                                         |
 | `Dockerfile`          | Multi-stage build: `base`, `pnpm`, `deps`, `builder`, `runner`. No migrator: migrations are applied with the Supabase CLI              |

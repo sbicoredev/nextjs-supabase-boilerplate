@@ -1,7 +1,7 @@
 # Database schema
 
 Supabase Postgres, with the tables managed by Drizzle. The columns are defined in the
-`db-schema.ts` file of each feature under `src/features/*/server/`, which
+files in `src/server/db/tables/`, which
 `src/server/db/schema.ts` collects. Grants, policies, functions and triggers are
 hand-written SQL in `supabase/migrations/`.
 

@@ -1,15 +1,13 @@
+import { cn } from "cn";
 import Link from "next/link";
 
-import { SiteFooter } from "~/components/sections/site-footer";
-import { SiteHeader } from "~/components/sections/site-header";
 import { Button } from "~/components/ui/button";
 import { siteConfig } from "~/configs/site-config";
-import { AUTH_ROUTES } from "~/constants/auth";
-import { cn } from "~/lib/utils";
-import { getCurrentSession } from "~/server/auth/get-current-session";
+import { GetStartedButton } from "~/widgets/sections/get-started-button";
+import { SiteFooter } from "~/widgets/sections/site-footer";
+import { SiteHeader } from "~/widgets/sections/site-header";
 
-export default async function HomePage() {
-  const auth = await getCurrentSession();
+export default function HomePage() {
   return (
     <div className="relative flex h-full min-h-screen w-full flex-col bg-card">
       <SiteHeader />
@@ -53,31 +51,24 @@ export default async function HomePage() {
             Next.js-powered. Open Source.
           </p>
           <div className="mt-2 flex w-full items-center justify-center gap-2">
-            <Button
-              className="hidden sm:flex"
-              nativeButton={false}
-              render={
-                <Link href={auth?.user ? "/dashboard" : AUTH_ROUTES.signIn} />
-              }
-              size="sm"
-            >
-              {auth?.user ? "Go To Dashboard" : "Get Started"}
-            </Button>
-            <Button
-              className="hidden sm:flex dark:bg-secondary dark:hover:opacity-80"
-              nativeButton={false}
-              render={
-                <Link
-                  href={siteConfig.githubRepo}
-                  rel="noreferrer"
-                  target="_blank"
-                />
-              }
-              size="sm"
-              variant="outline"
-            >
-              Explore Documentation
-            </Button>
+            <GetStartedButton />
+            {siteConfig.repoUrl ? (
+              <Button
+                className="hidden sm:flex dark:bg-secondary dark:hover:opacity-80"
+                nativeButton={false}
+                render={
+                  <Link
+                    href={siteConfig.repoUrl}
+                    rel="noreferrer"
+                    target="_blank"
+                  />
+                }
+                size="sm"
+                variant="outline"
+              >
+                Explore Documentation
+              </Button>
+            ) : null}
           </div>
         </div>
       </div>

@@ -13,7 +13,7 @@ describe("passwordValidator", () => {
     ["short1A", false], // < 8
     ["alllowercase1", false], // no uppercase
     ["NoDigitsHere", false], // no number
-    [`A1${"x".repeat(29)}`, false], // 31 chars, > 30
+    [`A1${"x".repeat(63)}`, false], // 65 chars, > 64
   ])("%s -> valid: %s", (value, valid) => {
     expect(passwordValidator.safeParse(value).success).toBe(valid);
   });

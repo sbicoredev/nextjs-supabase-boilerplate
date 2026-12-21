@@ -1,6 +1,7 @@
-# Keep NODE_VERSION in sync with "engines.node" in package.json and
-# NODE_VERSION in .github/workflows/ci.yaml. Same for PNPM_VERSION below and
-# the one in ci.yaml. Bump them now and then to pick up security patches.
+# NODE_VERSION must satisfy "engines.node" in package.json and match NODE_VERSION
+# in .github/workflows/ci.yaml. PNPM_VERSION below must match "packageManager" in
+# package.json and PNPM_VERSION in ci.yaml. A test (toolchain-versions.test.ts)
+# fails when they drift. Bump them now and then to pick up security patches.
 # We use the -trixie-slim variant (Debian 13, no build tools) so there is less
 # for the Trivy scan to flag.
 ARG NODE_VERSION=26.15.0-trixie-slim
@@ -15,8 +16,8 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # ============================================
-# pnpm: Node 25+ no longer ships Corepack, and package.json has no
-# "packageManager" field anyway, so we install a pinned pnpm from npm.
+# pnpm: Node 25+ no longer ships Corepack, so we install the pinned pnpm (the
+# version in package.json's "packageManager") straight from npm.
 # ============================================
 FROM base AS pnpm
 

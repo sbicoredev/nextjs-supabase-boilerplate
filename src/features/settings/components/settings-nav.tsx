@@ -1,12 +1,12 @@
 "use client";
 
+import { cn } from "cn";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { JSX } from "react";
 
 import { buttonVariants } from "~/components/ui/button";
 import { ScrollArea, ScrollBar } from "~/components/ui/scroll-area";
-import { cn } from "~/lib/utils";
 
 type Props = React.HTMLAttributes<HTMLElement> & {
   items: {

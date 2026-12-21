@@ -1,9 +1,59 @@
-/** Map a flat record of field errors to React Hook Form FieldErrors shape. */
-export function mapToFormError(fieldErr: Record<string, string[]>) {
+import type { FormEvent } from "react";
+
+import { ErrorMessage } from "~/constants/error-message";
+
+type FieldErrors = Record<string, string[] | undefined>;
+
+/** Maps a flat record of field errors to TanStack Form's per-field error shape. */
+export function mapToFormError(fieldErrors: FieldErrors) {
   return Object.fromEntries(
-    Object.keys(fieldErr).map((i) => [
-      i,
-      [{ message: fieldErr[i]?.[0] ?? fieldErr[i] }],
+    Object.entries(fieldErrors).map(([name, messages]) => [
+      name,
+      [{ message: messages?.[0] ?? ErrorMessage.validation.failed }],
     ])
   );
 }
+
+type FormLike = {
+  setErrorMap: (map: {
+    onSubmit: { form: string; fields: Record<string, unknown> };
+  }) => void;
+};
+
+/**
+ * Shows a failed Server Action result on a TanStack form: field errors on the
+ * fields, anything else as the form-level error. Returns true when the result
+ * is a success, so callers can continue.
+ */
+export function applyActionResult(
+  result:
+    | {
+        serverError?: string;
+        validationErrors?: { fieldErrors: FieldErrors };
+      }
+    | undefined,
+  formApi: FormLike
+): boolean {
+  if (result?.validationErrors) {
+    formApi.setErrorMap({
+      onSubmit: {
+        form: ErrorMessage.validation.failed,
+        fields: mapToFormError(result.validationErrors.fieldErrors),
+      },
+    });
+    return false;
+  }
+  if (result?.serverError) {
+    formApi.setErrorMap({ onSubmit: { form: result.serverError, fields: {} } });
+    return false;
+  }
+  return true;
+}
+
+/** `<form onSubmit={submitForm(form)}>`: stops the native submit. */
+export const submitForm =
+  (form: { handleSubmit: () => unknown }) => (e: FormEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    form.handleSubmit();
+  };

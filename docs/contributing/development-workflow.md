@@ -25,8 +25,8 @@ pnpm db:seed               # local admin: admin@example.com / Admin123!
 pnpm dev
 ```
 
-You'll need Node >= 26.15, pnpm >= 12.29 and Docker. `pnpm install` also installs the
-Husky hooks (the `prepare` script).
+You need Node >= 26.15 and pnpm >= 12.29. `pnpm install` also installs the Husky
+hooks (through the `prepare` script).
 
 ## Branch names
 
@@ -96,7 +96,7 @@ See [Writing docs](writing-docs.md) for the documentation rules.
 
 | Change                 | What to do                                                                                                                                                                                            |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Table or column        | Edit the feature's `server/db-schema.ts`, run `pnpm db:generate`, commit the SQL **and** `supabase/migrations/meta`. See [Database and migrations](../guides/database-and-migrations.md)              |
+| Table or column        | Edit the table in `src/server/db/tables/`, run `pnpm db:generate`, commit the SQL **and** `supabase/migrations/meta`. See [Database and migrations](../guides/database-and-migrations.md)             |
 | Grants, RLS, functions | Hand-written SQL in a **new** migration file with a later timestamp, never an edit to an old one. Add pgTAP tests in `supabase/tests/database/`                                                       |
 | Environment variable   | `src/shared/env/server.ts` (or `client.ts`), `.env.example`, [reference](../reference/environment-variables.md), README if user-facing                                                                |
 | New feature            | Follow [Adding a feature](../guides/adding-a-feature.md); `src/features/notification` is the template                                                                                                 |

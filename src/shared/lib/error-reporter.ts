@@ -24,6 +24,8 @@ export function reportError(
     ...context,
   };
 
+  // This module also runs in the browser, where only the inlined `process.env.NODE_ENV` exists.
+  // biome-ignore lint/style/noProcessEnv: client-safe; validated server env cannot be imported here.
   if (process.env.NODE_ENV === "development") {
     console.error("[ErrorReporter]", payload.message, payload);
   } else {

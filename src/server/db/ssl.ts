@@ -16,6 +16,8 @@ export function resolveDbConfig(
   options: { mode?: "verify" | "disable"; ca?: string }
 ): PoolConfig {
   const parsed = new URL(url);
+  // Env files cannot hold newlines, so the PEM may be written with "\\n" escapes.
+  const ca = options.ca?.replaceAll("\\n", "\n");
   const mode =
     options.mode ?? (LOCAL_HOSTS.has(parsed.hostname) ? "disable" : "verify");
   // `sslmode` in the URL would override the object below.
@@ -25,6 +27,6 @@ export function resolveDbConfig(
     ssl:
       mode === "disable"
         ? false
-        : { rejectUnauthorized: true, ...(options.ca && { ca: options.ca }) },
+        : { rejectUnauthorized: true, ...(ca && { ca }) },
   };
 }

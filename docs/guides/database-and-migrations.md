@@ -9,7 +9,7 @@ security side (grants, RLS, functions) is hand-written SQL; see
 
 ```mermaid
 flowchart TD
-  A["Edit the table in<br/>features/name/server/db-schema.ts"] --> B["Make sure it is exported from<br/>src/server/db/schema.ts"]
+  A["Edit the table in<br/>server/db/tables/name.ts"] --> B["Make sure it is exported from<br/>src/server/db/schema.ts"]
   B --> C["pnpm db:generate"]
   C --> D["Read the generated SQL"]
   D --> E{"Do users touch the new<br/>table or column?"}
@@ -19,7 +19,7 @@ flowchart TD
   G --> H["Commit the .sql files<br/>and supabase/migrations/meta"]
 ```
 
-1. Edit the table in the feature's `server/db-schema.ts`.
+1. Edit the table in `src/server/db/tables/`.
 2. Make sure the table is exported from `src/server/db/schema.ts`.
 3. Generate a migration:
 

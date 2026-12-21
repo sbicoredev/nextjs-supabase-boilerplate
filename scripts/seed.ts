@@ -52,7 +52,7 @@ async function main() {
   const db = new Client(
     resolveDbConfig(DIRECT_URL, {
       mode: DATABASE_SSL as "verify" | "disable" | undefined,
-      ca: DATABASE_CA_CERT?.replaceAll("\\n", "\n"),
+      ca: DATABASE_CA_CERT,
     })
   );
   await db.connect();

@@ -5,6 +5,7 @@
   "author": "Sajid",
   "private": true,
   "license": "MIT",
+  "packageManager": "pnpm@12.29.0",
   "engines": {
     "node": ">=26.15.0",
     "pnpm": ">=12.29.0"
@@ -20,6 +21,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "init:project": "tsx scripts/init-project.ts",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "ui:add": "pnpm dlx shadcn@latest add",

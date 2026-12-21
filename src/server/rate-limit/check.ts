@@ -22,11 +22,10 @@ type RatelimitResponse = {
  * if the Redis/Upstash call threw, but the action middleware had no
  * try/catch at all and would surface a raw, unhandled error instead.
  *
- * Policy: fail CLOSED. A rate-limit backend outage is rare and short; the
- * risk of unmetered abuse (credential stuffing on auth routes, scraping on
- * general routes) during that window outweighs the availability cost of a
- * brief 429/503 for legitimate users. If your project would rather fail
- * open, change `FAIL_MODE` here — it's the one place this decision lives.
+ * Default policy: fail CLOSED. Credential stuffing and OTP guessing during a
+ * rate-limit outage are worse than a brief 429/503. Callers whose abuse risk is
+ * low (plain page loads in `proxy.ts`) pass `{ failMode: "open" }`, so a Redis
+ * outage does not take the whole site down. `FAIL_MODE` is the default.
  */
 export const FAIL_MODE: "open" | "closed" = "closed";
 
@@ -37,7 +36,8 @@ export type RateLimitOutcome =
 
 export async function checkRateLimit(
   limiter: Ratelimit,
-  identifier: string
+  identifier: string,
+  { failMode = FAIL_MODE }: { failMode?: "open" | "closed" } = {}
 ): Promise<RateLimitOutcome> {
   try {
     const result = await limiter.limit(identifier);
@@ -52,8 +52,9 @@ export async function checkRateLimit(
     }
     return { ok: true, result };
   } catch (error) {
-    reportError(error, { scope: "rate-limit", identifier });
-    if (FAIL_MODE === "open") {
+    // The identifier is deliberately not logged: it can be an email address.
+    reportError(error, { scope: "rate-limit" });
+    if (failMode === "open") {
       return {
         ok: true,
         result: { success: true, limit: 0, remaining: 0, reset: 0 },

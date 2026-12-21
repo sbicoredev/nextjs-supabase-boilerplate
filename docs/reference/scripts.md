@@ -44,18 +44,19 @@ The Supabase CLI is a pinned dev dependency (`supabase` 3.6.0). In this version,
 `db push` needs `--remote` to act on the linked hosted project, which the script
 adds for you.
 
-| Script            | Command                           | Description                                                                       |
-| ----------------- | --------------------------------- | --------------------------------------------------------------------------------- |
-| `supabase:start`  | `supabase start`                  | Local Postgres, Auth, Storage, Mailpit and Studio in Docker                       |
-| `supabase:stop`   | `supabase stop`                   | Stop them                                                                         |
-| `supabase:status` | `supabase status`                 | URLs and keys of the local stack (`-o env` prints them as variables)              |
-| `db:reset`        | `supabase db reset`               | Recreate the local database from `supabase/migrations`. Destroys local data       |
-| `db:generate`     | `drizzle-kit generate`            | Write a SQL migration from changes to the Drizzle schema                          |
-| `db:push`         | `supabase db push --remote`       | Apply pending migrations to the **linked hosted** project (try `--dry-run` first) |
-| `db:studio`       | `drizzle-kit studio`              | Drizzle Studio, connected with `DIRECT_URL`                                       |
-| `db:app-password` | `tsx scripts/set-app-password.ts` | Set the password of the `app_server` role (see below)                             |
-| `db:seed`         | `tsx scripts/seed.ts`             | Create or promote an admin (see below)                                            |
-| `db:test`         | `supabase test db`                | Run the pgTAP tests in `supabase/tests/database` against the local database       |
+| Script            | Command                           | Description                                                                                                                 |
+| ----------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `supabase:start`  | `supabase start`                  | Local Postgres, Auth, Storage, Mailpit and Studio in Docker                                                                 |
+| `supabase:stop`   | `supabase stop`                   | Stop them                                                                                                                   |
+| `supabase:status` | `supabase status`                 | URLs and keys of the local stack (`-o env` prints them as variables)                                                        |
+| `db:reset`        | `supabase db reset`               | Recreate the local database from `supabase/migrations`. Destroys local data                                                 |
+| `db:generate`     | `drizzle-kit generate`            | Write a SQL migration from changes to the Drizzle schema                                                                    |
+| `db:push`         | `supabase db push --remote`       | Apply pending migrations to the **linked hosted** project (try `--dry-run` first)                                           |
+| `db:studio`       | `drizzle-kit studio`              | Drizzle Studio, connected with `DIRECT_URL`                                                                                 |
+| `db:app-password` | `tsx scripts/set-app-password.ts` | Set the password of the `app_server` role (see below)                                                                       |
+| `db:seed`         | `tsx scripts/seed.ts`             | Create or promote an admin (see below)                                                                                      |
+| `db:test`         | `supabase test db`                | Run the pgTAP tests in `supabase/tests/database` against the local database                                                 |
+| `init:project`    | `tsx scripts/init-project.ts`     | Rename the template (slug, app name, owner, repo, license holder). See [Make it yours](../getting-started/make-it-yours.md) |
 
 Locally, `supabase start` and `db:reset` apply the migrations. To apply new ones
 without resetting, use `pnpm exec supabase migration up`. There's no

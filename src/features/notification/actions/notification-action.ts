@@ -7,15 +7,10 @@ import { rateLimitedAuthenticatedAction } from "~/server/actions/client";
 import { notificationIdSchema, updatePreferencesSchema } from "../schemas";
 import {
   deleteNotification,
-  getNotificationSummary,
   markAllNotificationsRead,
   markNotificationRead,
   updatePreferences,
 } from "../server/notification-service";
-
-export const listNotificationsAction = rateLimitedAuthenticatedAction
-  .metadata({ actionName: "listNotificationsAction" })
-  .action(async ({ ctx }) => getNotificationSummary(ctx.claims));
 
 export const markNotificationReadAction = rateLimitedAuthenticatedAction
   .metadata({ actionName: "markNotificationReadAction" })

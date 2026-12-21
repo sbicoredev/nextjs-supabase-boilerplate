@@ -60,6 +60,8 @@ type ThemeCustomizerStore = ThemePreference & {
   reset: () => void;
 };
 
+const THEME_COOKIE_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
+
 const createThemeCustomizerStore = (init: ThemePreference) =>
   createStore<ThemeCustomizerStore>()(
     persist(
@@ -87,16 +89,40 @@ const createThemeCustomizerStore = (init: ThemePreference) =>
         setSidebarCollapsible: (sidebarCollapsible) =>
           set({ sidebarCollapsible }),
         setHydrated: (_hydrated) => set({ _hydrated }),
-        reset: () => set(DEFAULT_THEME_PREFERENCE),
+        reset: () =>
+          set((s) => ({
+            ...DEFAULT_THEME_PREFERENCE,
+            isCustomizerOpen: s.isCustomizerOpen,
+          })),
       }),
       {
         name: DASHBOARD_THEME_COOKIE_NAME,
         storage: createJSONStorage(() =>
           createCookieStorage({
             sameSite: "strict",
-            expires: Date.now() + 24 * 60 * 60 * 1000, // 24 hours
+            // A function, so every write pushes the expiry forward.
+            expires: () => Date.now() + THEME_COOKIE_MAX_AGE_MS,
           })
         ),
+        // Only the preference itself: not the setters, `_hydrated` or the
+        // open/closed state of the customizer panel.
+        partialize: ({
+          _hydrated,
+          isCustomizerOpen,
+          setCustomizerOpen,
+          setThemeMode,
+          setThemePreset,
+          setFontPrimary,
+          setFontHeading,
+          setPageDirection,
+          setPageLayout,
+          setSidebarSide,
+          setSidebarVariant,
+          setSidebarCollapsible,
+          setHydrated,
+          reset,
+          ...preference
+        }) => preference,
         onRehydrateStorage: () => (state) => {
           state?.setHydrated(true);
         },
@@ -143,6 +169,6 @@ export function useThemeCustomizerStore<T>(
   if (!context) {
     throw new Error("Lack of ThemeCustomizerContext");
   }
-  // biome-ignore lint/style/noNonNullAssertion: explain
+  // biome-ignore lint/style/noNonNullAssertion: `useStore` defaults a missing selector to identity; the overloads just can't express it.
   return useStore(context.store, selector!);
 }

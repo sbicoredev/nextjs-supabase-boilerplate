@@ -47,21 +47,22 @@ to do so isn't something you can do by accident.
 
 ## Schema ownership
 
-Each feature owns its tables in `features/<name>/server/db-schema.ts`.
-`src/server/db/schema.ts` re-exports them so Drizzle Kit and the client see a
-single schema:
+Tables live below the features, in `src/server/db/tables/` (`app.ts`, `profiles.ts`,
+`notifications.ts`), so the shared auth code and every feature can use them without
+importing a feature. `src/server/db/schema.ts` re-exports them so Drizzle Kit and
+the client see a single schema:
 
 ```ts
-export * from "~/features/auth/server/db-schema";
-export * from "~/features/notification/server/db-schema";
+export * from "./tables/app";
+export * from "./tables/notifications";
+export * from "./tables/profiles";
 ```
 
-A new feature has to add its export here, or `pnpm db:generate` won't see it.
+A new table adds its export here, or `pnpm db:generate` won't see it.
 
 All tables live in the Postgres schema `app` (`export const app = pgSchema("app")`
-in `features/auth/server/db-schema.ts`; other features import it). Today that's
-`profiles`, `session_devices`, `notifications` and `notification_preferences`.
-`auth.users` and the rest of Supabase's `auth` and `storage` schemas belong to
+in `tables/app.ts`). Today that's `profiles`, `session_devices`, `notifications` and
+`notification_preferences`. `auth.users` and the rest of Supabase's `auth` and `storage` schemas belong to
 Supabase. The code references them (`authUsers` from `drizzle-orm/supabase`) but no
 migration creates them. See [Database schema](../reference/database-schema.md).
 
@@ -95,14 +96,14 @@ Drizzle Kit **writes** migrations, and the Supabase CLI **applies** them.
 
 ```mermaid
 flowchart LR
-  E["Edit db-schema.ts"] --> G["pnpm db:generate<br/>Drizzle Kit writes SQL"]
+  E["Edit server/db/tables"] --> G["pnpm db:generate<br/>Drizzle Kit writes SQL"]
   G --> H["Hand-write grants, RLS,<br/>functions and triggers<br/>in a new migration"]
   H --> L["Local: supabase start,<br/>db:reset or migration up"]
   H --> R["Hosted: pnpm db:push"]
 ```
 
 ```bash
-pnpm db:generate      # diff src/**/db-schema.ts and write SQL into supabase/migrations
+pnpm db:generate      # diff src/server/db/tables/*.ts and write SQL into supabase/migrations
 pnpm db:reset         # local: recreate the database from the migrations
 pnpm db:push          # hosted: apply pending migrations to the linked project
 ```
@@ -143,3 +144,17 @@ against the project would bypass it.
   values, an avatar path that starts with the owner's id).
 - Use `jsonb` with `.$type<T>()` for structured, rarely queried data such as
   notification actions.
+
+## Where queries and SQL live
+
+- **Actions** are thin: validate, call a service. **Services** orchestrate (several
+  steps, Supabase calls, authorization). **Repositories** build Drizzle queries and
+  take a transaction from `withRls`. `src/server/db/repositories/profiles.ts` is shared
+  by auth, settings, admin and storage; the notification feature has its own.
+- Calls to the `private.*` functions are written once, in `src/server/db/rpc.ts`, as
+  typed wrappers (`rpc.listMySessions(tx)`, `rpc.adminSetRole(tx, id, role)`). A test
+  checks that every function it calls is defined in a migration, and that no other
+  file writes `private.*` SQL.
+- The connection pool has explicit limits (`DATABASE_POOL_MAX`, a 5 s connect timeout,
+  a 15 s statement timeout), so a busy pool or a stuck query fails fast instead of
+  hanging requests.

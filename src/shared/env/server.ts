@@ -1,6 +1,9 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
+// Relative on purpose: next.config.ts loads this file before the `~` aliases exist.
+import { OAUTH_PROVIDERS } from "../constants/auth";
+
 const DEFAULT_CLIENT_IP_HEADER = "x-forwarded-for";
 
 export const serverEnv = createEnv({
@@ -18,12 +21,11 @@ export const serverEnv = createEnv({
     DATABASE_URL: z.url(),
     /** "verify" (TLS with certificate checking) or "disable". Default: disable
      * for local hosts, verify for everything else. */
+    /** Connections per server instance. Keep it small behind a transaction pooler. */
+    DATABASE_POOL_MAX: z.coerce.number().int().positive().default(10),
     DATABASE_SSL: z.enum(["verify", "disable"]).optional(),
-    /** PEM of the database CA (Dashboard > Database > SSL). "\n" is allowed. */
-    DATABASE_CA_CERT: z
-      .string()
-      .optional()
-      .transform((v) => v?.replaceAll("\\n", "\n")),
+    /** PEM of the database CA (Dashboard > Database > SSL). "\n" is allowed; ssl.ts unescapes it. */
+    DATABASE_CA_CERT: z.string().optional(),
     /** OAuth buttons to show. Credentials are configured in Supabase Auth. */
     AUTH_OAUTH_PROVIDERS: z
       .string()
@@ -32,7 +34,9 @@ export const serverEnv = createEnv({
         (v ?? "")
           .split(",")
           .map((entry) => entry.trim())
-          .filter((entry) => entry === "google" || entry === "github")
+          .filter((entry): entry is (typeof OAUTH_PROVIDERS)[number] =>
+            (OAUTH_PROVIDERS as readonly string[]).includes(entry)
+          )
       ),
     /**
      * Defaults to ON in production and OFF elsewhere, so a forgotten variable
@@ -57,21 +61,23 @@ export const serverEnv = createEnv({
      */
     TRUSTED_PROXY_HOPS: z.coerce.number().int().min(1).default(1),
     /** Time window for rate limiting (seconds). */
-    RATE_LIMIT_TTL: z.coerce.number().default(60),
-    /** How many requests a user can make in each time window. */
-    RATE_LIMIT_MAX: z.coerce.number().default(5),
+    RATE_LIMIT_TTL: z.coerce.number().int().positive().default(60),
+    /** Page loads per IP in each window. */
+    RATE_LIMIT_MAX: z.coerce.number().int().positive().default(60),
     /**
      * Next.js background traffic (router prefetches and Server Action calls)
      * has its own, higher limit per window of RATE_LIMIT_TTL. It is counted,
      * never exempt: clients can send the headers that mark such requests.
      */
-    BACKGROUND_RATE_LIMIT_MAX: z.coerce.number().default(100),
+    BACKGROUND_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
+    /** Server Action calls per signed-in user and action, per RATE_LIMIT_TTL. */
+    USER_ACTION_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(30),
     /** Limit for /api/session and /api/avatars/* per IP and per user, per RATE_LIMIT_TTL. */
-    API_RATE_LIMIT_MAX: z.coerce.number().default(120),
-    /** Time window for rate limiting (seconds). */
-    AUTH_RATE_LIMIT_TTL: z.coerce.number().default(60),
-    /** How many requests a user can make in each time window. */
-    AUTH_RATE_LIMIT_MAX: z.coerce.number().default(5),
+    API_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(120),
+    /** Time window for the auth-action limit (seconds). */
+    AUTH_RATE_LIMIT_TTL: z.coerce.number().int().positive().default(60),
+    /** Sign-in, sign-up and other auth actions per IP in each auth window. */
+    AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(5),
     UPSTASH_REDIS_REST_URL: z.url().optional(),
     UPSTASH_REDIS_REST_TOKEN: z.string().optional(),
   },

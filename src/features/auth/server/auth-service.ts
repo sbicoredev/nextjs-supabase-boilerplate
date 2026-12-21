@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { OAuthProvider } from "~/constants/auth";
 import { clientEnv } from "~/env/client";
 import { reportError } from "~/lib/error-reporter";
 import { recordSessionDevice } from "~/server/auth/record-device";
@@ -112,10 +113,7 @@ export async function signOut() {
 }
 
 /** Returns the provider URL to send the browser to (PKCE flow). */
-export async function getOAuthUrl(
-  provider: "google" | "github",
-  nextPath: string
-) {
+export async function getOAuthUrl(provider: OAuthProvider, nextPath: string) {
   const supabase = await createSessionClient();
   const redirectTo = new URL("/auth/callback", clientEnv.NEXT_PUBLIC_APP_URL);
   redirectTo.searchParams.set("next", nextPath);

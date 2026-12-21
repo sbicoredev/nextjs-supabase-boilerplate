@@ -23,27 +23,26 @@ export const DashboardThemeToggle = ({ variant, size }: Props) => {
   const setThemeMode = useThemeCustomizerStore((s) => s.setThemeMode);
   const { trigger } = useCircularTransition(setThemeMode);
 
+  // Applies the stored mode to <html>. In "system" mode it follows the OS, now
+  // and on later changes, but keeps "system" as the stored preference.
   useEffect(() => {
-    if (themeMode !== "system") {
-      setThemeMode(themeMode);
-      const root = document.documentElement;
-      root.classList.toggle("dark", themeMode === "dark");
-      root.style.colorScheme = themeMode === "dark" ? "dark" : "light";
-      return;
-    }
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const handler = (e: MediaQueryListEvent) => {
-      const isDark = e.matches;
-      setThemeMode(isDark ? "dark" : "light");
-      const root = document.documentElement;
+    const root = document.documentElement;
+    const apply = (isDark: boolean) => {
       root.classList.toggle("dark", isDark);
       root.style.colorScheme = isDark ? "dark" : "light";
     };
+    if (themeMode !== "system") {
+      apply(themeMode === "dark");
+      return;
+    }
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    apply(mq.matches);
+    const handler = (e: MediaQueryListEvent) => apply(e.matches);
     mq.addEventListener("change", handler);
     return () => {
       mq.removeEventListener("change", handler);
     };
-  }, [themeMode, setThemeMode]);
+  }, [themeMode]);
 
   return (
     <DropdownMenu>

@@ -104,6 +104,28 @@ Two things to know when adding tests: `auth.sessions.created_at` has no default,
 set it (a NULL reads as an expired session), and Storage refuses a direct `delete`
 unless `storage.allow_delete_query` is set.
 
+## Integration tests (database layer and rate limiting)
+
+Two Vitest files run the real code against real services. They are **skipped** by a
+plain `pnpm test` (no database or Redis there) and run when their variables are set:
+
+| File                                                   | Needs                                     | Proves                                                                                                                                                            |
+| ------------------------------------------------------ | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/server/db/db.integration.test.ts`                 | the local Supabase stack, migrated        | `withRls`, the `rpc` wrappers and the profiles repository match the SQL: function names, argument order, result columns, RLS, session expiry, the admin guards    |
+| `src/server/rate-limit/rate-limit.integration.test.ts` | Valkey + the REST shim (`pnpm docker:up`) | the sliding window, 429 headers, per-policy and per-key isolation, OTP reset, and fail open (page) versus fail closed (everything else) when Redis is unreachable |
+
+```bash
+pnpm supabase:start && pnpm docker:up
+export TEST_DATABASE_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+export TEST_DATABASE_URL=postgresql://app_server:<password>@127.0.0.1:54322/postgres   # after pnpm db:app-password
+export TEST_UPSTASH_REST_URL=http://127.0.0.1:8079
+export TEST_UPSTASH_REST_TOKEN=local-dev-token-not-for-production
+pnpm exec vitest run src/server/db/db.integration.test.ts src/server/rate-limit/rate-limit.integration.test.ts
+```
+
+The database test creates three users `*@integration.test` and removes them again.
+CI runs both in the `database-and-e2e` job.
+
 ## End-to-end tests (Playwright)
 
 Configuration is in `playwright.config.ts`, and the specs live in `e2e/`.

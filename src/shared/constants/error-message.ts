@@ -13,5 +13,6 @@ export const ErrorMessage = {
     unauthorized: "Unauthorized!",
     forbidden: "Forbidden!",
     couldNotStartOauth: "Could not start the OAuth flow.",
+    oauthFailed: "Sign-in with that provider failed. Please try again.",
   },
 };

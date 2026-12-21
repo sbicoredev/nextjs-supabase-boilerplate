@@ -78,8 +78,8 @@ These are the gaps, so you can decide what to add:
   an object only to its owner and to admins, but the bytes are stored as uploaded.
   Re-encode the image on upload if that matters; there's no image library in the
   template.
-- **Passwords are limited to 30 characters, at sign-in too.** `passwordValidator`
-  caps passwords at 8 to 30 characters. That's the app's rule, not Supabase's. A
+- **Passwords are limited to 64 characters, at sign-in too.** `passwordValidator`
+  caps passwords at 8 to 64 characters. That's the app's rule, not Supabase's. A
   long password-manager password can't be set, and an account whose password is
   longer can't sign in through the app. The cap is intentional.
 - **The CSP allows inline scripts** ([below](#content-security-policy)). It limits
@@ -219,8 +219,8 @@ from two different IPs. Details and examples are in
 [Running behind a reverse proxy](deployment.md#running-behind-a-reverse-proxy).
 
 The secret key is used with `Sb-Forwarded-For` for calls to `supabase.auth.*` only.
-`createAuthClient` is documented as such in `src/server/supabase/clients.ts`. Never
-use it to read data or files.
+`createAuthClient` (`src/server/supabase/clients.ts`) enforces this in its return
+type: it exposes `.auth` and nothing else, so it cannot read data or files.
 
 ## Production checklist
 
@@ -286,7 +286,7 @@ Before launch:
 - [ ] `pnpm db:seed` was **not** run; no `admin@example.com` account exists
 - [ ] The first admin was promoted with SQL ([steps](deployment.md#first-admin-in-production))
 - [ ] You decided about the [known limits](#known-limits), in particular the
-      30-character password cap and EXIF data in uploads
+      64-character password cap and EXIF data in uploads
 
 **Operations**
 

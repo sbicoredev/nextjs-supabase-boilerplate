@@ -37,11 +37,12 @@ For where each key is used, see
 
 ## Database
 
-| Variable           | Required | Default                                  | Description                                                                                                                                                                                                 |
-| ------------------ | -------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`     | yes      |                                          | Runtime connection as the low-privilege role `app_server`. Local: `postgresql://app_server:<password>@127.0.0.1:54322/postgres`. Hosted: the pooler string with the user written `app_server.<project-ref>` |
-| `DATABASE_SSL`     | no       | `disable` for local hosts, else `verify` | `verify` (TLS with certificate checking) or `disable`. An `sslmode` in the URL is ignored                                                                                                                   |
-| `DATABASE_CA_CERT` | no       |                                          | PEM of the database CA (Dashboard, Database, SSL). `\n` sequences are allowed                                                                                                                               |
+| Variable            | Required | Default                                  | Description                                                                                                                                                                                                 |
+| ------------------- | -------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`      | yes      |                                          | Runtime connection as the low-privilege role `app_server`. Local: `postgresql://app_server:<password>@127.0.0.1:54322/postgres`. Hosted: the pooler string with the user written `app_server.<project-ref>` |
+| `DATABASE_POOL_MAX` | no       | `10`                                     | Connections per server instance. Lower it on serverless, where each instance has its own pool                                                                                                               |
+| `DATABASE_SSL`      | no       | `disable` for local hosts, else `verify` | `verify` (TLS with certificate checking) or `disable`. An `sslmode` in the URL is ignored                                                                                                                   |
+| `DATABASE_CA_CERT`  | no       |                                          | PEM of the database CA (Dashboard, Database, SSL). `\n` sequences are allowed                                                                                                                               |
 
 `DIRECT_URL` (the owner connection) is read only by scripts. See
 [Scripts and test tooling](#scripts-and-test-tooling). The running app never uses
@@ -63,17 +64,18 @@ enforces it).
 
 ## Rate limiting
 
-| Variable                    | Required                 | Default                            | Description                                                                          |
-| --------------------------- | ------------------------ | ---------------------------------- | ------------------------------------------------------------------------------------ |
-| `RATE_LIMIT_ENABLED`        | no                       | `true` in production, else `false` | Master switch. Must be the string `true` or `false`                                  |
-| `UPSTASH_REDIS_REST_URL`    | when rate limiting is on |                                    | Upstash REST endpoint (a valid URL). Local: `http://localhost:8079`                  |
-| `UPSTASH_REDIS_REST_TOKEN`  | when rate limiting is on |                                    | Upstash REST token                                                                   |
-| `RATE_LIMIT_TTL`            | no                       | `60`                               | Window in seconds for the general, background, API and per-user limits               |
-| `RATE_LIMIT_MAX`            | no                       | `5`                                | Page requests per window per IP; also the per-user, per-action limit                 |
-| `BACKGROUND_RATE_LIMIT_MAX` | no                       | `100`                              | Server Action calls and browser prefetches per window per IP (counted, never exempt) |
-| `API_RATE_LIMIT_MAX`        | no                       | `120`                              | `/api/session` and `/api/avatars/*` per window, per IP and per user                  |
-| `AUTH_RATE_LIMIT_TTL`       | no                       | `60`                               | Auth-action window, seconds                                                          |
-| `AUTH_RATE_LIMIT_MAX`       | no                       | `5`                                | Sign-in, sign-up, code and reset actions per window per IP                           |
+| Variable                     | Required                 | Default                            | Description                                                                          |
+| ---------------------------- | ------------------------ | ---------------------------------- | ------------------------------------------------------------------------------------ |
+| `RATE_LIMIT_ENABLED`         | no                       | `true` in production, else `false` | Master switch. Must be the string `true` or `false`                                  |
+| `UPSTASH_REDIS_REST_URL`     | when rate limiting is on |                                    | Upstash REST endpoint (a valid URL). Local: `http://localhost:8079`                  |
+| `UPSTASH_REDIS_REST_TOKEN`   | when rate limiting is on |                                    | Upstash REST token                                                                   |
+| `RATE_LIMIT_TTL`             | no                       | `60`                               | Window in seconds for the page, background, API and per-user limits                  |
+| `RATE_LIMIT_MAX`             | no                       | `60`                               | Page requests per window per IP                                                      |
+| `BACKGROUND_RATE_LIMIT_MAX`  | no                       | `300`                              | Server Action calls and browser prefetches per window per IP (counted, never exempt) |
+| `USER_ACTION_RATE_LIMIT_MAX` | no                       | `30`                               | Server Action calls per signed-in user and action, per window                        |
+| `API_RATE_LIMIT_MAX`         | no                       | `120`                              | The `/api/*` read endpoints and avatars per window, per IP and per user              |
+| `AUTH_RATE_LIMIT_TTL`        | no                       | `60`                               | Auth-action window, seconds                                                          |
+| `AUTH_RATE_LIMIT_MAX`        | no                       | `5`                                | Sign-in, sign-up, code and reset actions per window per IP                           |
 
 With rate limiting enabled, the app refuses to boot if the two Upstash variables are
 missing. `.env.example` loosens the general and auth limits to 30 requests per 10
@@ -126,7 +128,7 @@ The app never reads them directly.
 
 | Variable              | Default                              | Description                                                             |
 | --------------------- | ------------------------------------ | ----------------------------------------------------------------------- |
-| `APP_PREFIX`          | `nextjs-boilerplate`                 | Container name prefix                                                   |
+| `APP_PREFIX`          | `nextjs-supabase-boilerplate`        | Container name prefix                                                   |
 | `REDIS_PORT`          | `6379`                               | Host port for Valkey (bound to 127.0.0.1)                               |
 | `REDIS_PROXY_PORT`    | `8079`                               | Host port for the REST shim (bound to 127.0.0.1)                        |
 | `SRH_TOKEN`           | `local-dev-token-not-for-production` | Token shared by the shim and the `app` container                        |

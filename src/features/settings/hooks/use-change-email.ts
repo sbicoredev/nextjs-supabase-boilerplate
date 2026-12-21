@@ -1,23 +1,14 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { useServerAction } from "~/hooks/use-server-action";
 
 import {
   confirmEmailCodeAction,
   requestEmailChangeAction,
 } from "../actions/profile-action";
-import type {
-  ConfirmEmailCodeInput,
-  RequestEmailChangeInput,
-} from "../schemas/profile-schema";
 
 export const useRequestEmailChange = () =>
-  useMutation({
-    mutationFn: (input: RequestEmailChangeInput) =>
-      requestEmailChangeAction(input),
-  });
+  useServerAction(requestEmailChangeAction, { toastErrors: false });
 
 export const useConfirmEmailCode = () =>
-  useMutation({
-    mutationFn: (input: ConfirmEmailCodeInput) => confirmEmailCodeAction(input),
-  });
+  useServerAction(confirmEmailCodeAction, { toastErrors: false });

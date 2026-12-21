@@ -8,7 +8,7 @@ export interface AuthUser {
   email: string;
   image: string | null;
   role: UserRole;
-  banned: boolean | null;
+  banned: boolean;
 }
 
 export interface AuthSession {

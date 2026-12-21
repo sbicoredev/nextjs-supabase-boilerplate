@@ -1,22 +1,13 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
-
-import { toast } from "~/components/ui/toast";
-import { getQueryClient } from "~/lib/query-client";
+import { QUERY_KEYS } from "~/constants/query-keys";
+import { useServerAction } from "~/hooks/use-server-action";
 
 import { updateProfileAction } from "../actions/profile-action";
-import type { UpdateProfileInput } from "../schemas/profile-schema";
 
 export const useUpdateProfile = () =>
-  useMutation({
-    mutationFn: (input: UpdateProfileInput) => updateProfileAction(input),
-    onSuccess: (result) => {
-      if (result?.serverError || result?.validationErrors) {
-        return;
-      }
-      const queryClient = getQueryClient();
-      toast.add({ type: "success", description: "Profile updated." });
-      queryClient.invalidateQueries({ queryKey: ["session"] });
-    },
+  useServerAction(updateProfileAction, {
+    toastErrors: false,
+    successMessage: "Profile updated.",
+    invalidate: [QUERY_KEYS.session],
   });

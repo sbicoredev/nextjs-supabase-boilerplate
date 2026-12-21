@@ -1,18 +1,16 @@
 import "server-only";
 
 import type { JwtPayload } from "@supabase/supabase-js";
-import { eq } from "drizzle-orm";
 
-import { profiles } from "~/features/auth/server/db-schema";
+import { AVATAR_MAX_BYTES, AVATAR_MAX_MB } from "~/constants/limits";
 import { reportError } from "~/lib/error-reporter";
 import { ActionError } from "~/server/actions/action-error";
 import { withRls } from "~/server/db/client";
-import {
-  createAdminClient,
-  createSessionClient,
-} from "~/server/supabase/clients";
+import { profilesRepo } from "~/server/db/repositories/profiles";
+import { createAdminClient } from "~/server/supabase/admin-client";
+import { createSessionClient } from "~/server/supabase/clients";
 
-import { AVATAR_MAX_BYTES, detectImageType } from "./image-type";
+import { detectImageType } from "./image-type";
 
 export const AVATAR_BUCKET = "avatars";
 
@@ -24,7 +22,7 @@ export async function setAvatar(claims: JwtPayload, file: File | null) {
 
   if (file) {
     if (file.size > AVATAR_MAX_BYTES) {
-      throw new ActionError("Choose an image of 2 MB or less.");
+      throw new ActionError(`Choose an image of ${AVATAR_MAX_MB} MB or less.`);
     }
     const data = new Uint8Array(await file.arrayBuffer());
     const type = detectImageType(data);
@@ -42,17 +40,23 @@ export async function setAvatar(claims: JwtPayload, file: File | null) {
     }
   }
 
-  const previous = await withRls(claims, async (tx) => {
-    const [row] = await tx
-      .select({ avatarPath: profiles.avatarPath })
-      .from(profiles)
-      .where(eq(profiles.id, claims.sub));
-    await tx
-      .update(profiles)
-      .set({ avatarPath: path, avatarUrl: null })
-      .where(eq(profiles.id, claims.sub));
-    return row?.avatarPath;
-  });
+  let previous: string | null | undefined;
+  try {
+    previous = await withRls(claims, async (tx) => {
+      const old = await profilesRepo.lockAvatarPath(tx, claims.sub);
+      await profilesRepo.setAvatarPath(tx, claims.sub, path);
+      return old;
+    });
+  } catch (dbError) {
+    // The new file is not referenced by anything: do not leave it behind.
+    if (path) {
+      const { error } = await bucket.remove([path]);
+      if (error) {
+        reportError(error, { scope: "avatar-orphan-cleanup" });
+      }
+    }
+    throw dbError;
+  }
 
   if (previous) {
     const { error } = await bucket.remove([previous]);

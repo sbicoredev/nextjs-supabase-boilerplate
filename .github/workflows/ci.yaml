@@ -16,6 +16,9 @@ concurrency:
 permissions:
   contents: read
 
+# Both must match the rest of the repo; toolchain-versions.test.ts checks it:
+# PNPM_VERSION = "packageManager" in package.json (and the Dockerfile),
+# NODE_VERSION satisfies "engines.node" (and matches the Dockerfile).
 env:
   NODE_VERSION: "26.15.0"
   PNPM_VERSION: "12.29.0"
@@ -150,6 +153,26 @@ jobs:
           } >> .env
           APP_DB_PASSWORD="$APP_DB_PASSWORD" pnpm db:app-password
 
+      # Redis for the rate-limit integration test (the e2e run itself keeps rate
+      # limiting off). `docker compose up` starts Valkey and the REST shim only;
+      # the app service is behind a profile.
+      - name: Start Redis (Valkey + REST shim)
+        run: docker compose up -d --wait valkey redis-http-proxy
+
+      # The real withRls/rpc/repository code against the migrated database, and the
+      # real limiter against Redis. Both are skipped by `pnpm test` (no database or
+      # Redis there), so this is where they run.
+      - name: Integration tests (database layer, rate limiting)
+        env:
+          TEST_DATABASE_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          TEST_UPSTASH_REST_URL: http://127.0.0.1:8079
+          TEST_UPSTASH_REST_TOKEN: local-dev-token-not-for-production
+        run: |
+          set -euo pipefail
+          TEST_DATABASE_URL="$(grep '^DATABASE_URL=' .env | cut -d= -f2-)"
+          export TEST_DATABASE_URL
+          pnpm exec vitest run src/server/db/db.integration.test.ts src/server/rate-limit/rate-limit.integration.test.ts
+
       - name: Build (with real env validation)
         run: pnpm build
 
@@ -162,7 +185,9 @@ jobs:
 
       - name: Stop the stack
         if: ${{ always() }}
-        run: pnpm exec supabase stop --no-backup
+        run: |
+          pnpm exec supabase stop --no-backup
+          docker compose down
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
@@ -191,7 +216,7 @@ jobs:
           - image: app
             target: runner
     env:
-      SCAN_TAG: local/nextjs-boilerplate-${{ matrix.image }}:scan
+      SCAN_TAG: local/nextjs-supabase-boilerplate-${{ matrix.image }}:scan
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7

@@ -1,26 +1,29 @@
 import { z } from "zod";
 
+import { PASSWORD_INPUT_MAX } from "~/constants/limits";
 import {
   confirmPasswordSchema,
   emailValidator,
-  passwordValidator,
+  nameValidator,
+  otpValidator,
 } from "~/lib/validators/common";
 
 export const signInSchema = z.object({
   email: emailValidator,
-  password: passwordValidator,
-  rememberMe: z.boolean().optional(),
+  // Not the strength rules: those apply when a password is chosen. An older
+  // or longer password must still be able to sign in.
+  password: z.string().min(1, "Enter your password").max(PASSWORD_INPUT_MAX),
 });
 export type SignInInput = z.infer<typeof signInSchema>;
 
 export const signUpSchema = confirmPasswordSchema.extend({
-  name: z.string().trim().min(3).max(30),
+  name: nameValidator,
   email: emailValidator,
 });
 export type SignUpInput = z.infer<typeof signUpSchema>;
 
 export const verifyEmailSchema = z.object({
-  otp: z.string().regex(/^\d{6}$/u, "Enter the 6 digit code"),
+  otp: otpValidator,
   email: emailValidator,
 });
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
@@ -38,7 +41,7 @@ export const forgotPasswordSchema = z.object({
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 
 export const resetPasswordSchema = confirmPasswordSchema.extend({
-  otp: z.string().regex(/^\d{6}$/u, "Enter the 6 digit code"),
+  otp: otpValidator,
   email: emailValidator,
 });
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { NOTIFICATION_CHANNELS } from "./types";
+import { NOTIFICATION_CHANNELS } from "~/domain/notification";
 
 export const notificationIdSchema = z.object({
   id: z.uuid(),

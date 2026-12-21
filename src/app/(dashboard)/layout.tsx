@@ -1,6 +1,10 @@
+import { RootDocument } from "~/components/root-document";
 import { ThemeCustomizerContext } from "~/contexts/theme-context";
 import { getThemePreference } from "~/features/theme";
 import { fontRegistry } from "~/lib/fonts";
+
+const SYSTEM_THEME_SCRIPT =
+  "if(matchMedia('(prefers-color-scheme: dark)').matches){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark'}";
 
 export default async function DashboardGroupLayout({
   children,
@@ -12,25 +16,29 @@ export default async function DashboardGroupLayout({
   }));
 
   return (
-    <html
-      className={preference.themeMode === "light" ? "" : "dark"}
-      data-theme-preset={preference.themePreset}
+    <RootDocument
+      className={preference.themeMode === "dark" ? "dark" : ""}
       dir={preference.pageDirection}
-      lang="en"
-      style={{
-        // @ts-expect-error
-        "--font-sans": `var(${fontRegistry[preference.fontPrimary].cssVar})`,
-        "--font-heading": `var(${fontRegistry[preference.fontHeading].cssVar})`,
-      }}
+      fontHeading={fontRegistry[preference.fontHeading].cssVar}
+      fontSans={fontRegistry[preference.fontPrimary].cssVar}
+      head={
+        preference.themeMode === "system" ? (
+          // Applies the OS preference before first paint; the server can't
+          // know it. Static string, no user input.
+          <script
+            // biome-ignore lint/security/noDangerouslySetInnerHtml: static, input-free script that avoids a theme flash.
+            dangerouslySetInnerHTML={{ __html: SYSTEM_THEME_SCRIPT }}
+          />
+        ) : null
+      }
+      themePreset={preference.themePreset}
     >
-      <body>
-        <ThemeCustomizerContext
-          allowedFonts={allowedFonts}
-          themeStoreState={preference}
-        >
-          {children}
-        </ThemeCustomizerContext>
-      </body>
-    </html>
+      <ThemeCustomizerContext
+        allowedFonts={allowedFonts}
+        themeStoreState={preference}
+      >
+        {children}
+      </ThemeCustomizerContext>
+    </RootDocument>
   );
 }

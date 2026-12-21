@@ -1,16 +1,25 @@
 import { z } from "zod";
 
-import { emailValidator, passwordValidator } from "~/lib/validators/common";
+import { PASSWORD_INPUT_MAX } from "~/constants/limits";
+import {
+  emailValidator,
+  nameValidator,
+  otpValidator,
+  passwordValidator,
+} from "~/lib/validators/common";
 
 export const updateProfileSchema = z.object({
-  name: z.string().trim().min(2).max(30),
+  name: nameValidator,
 });
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 
 export const updatePasswordSchema = z
   .object({
     // Not the strength rules: an older password may predate them.
-    currentPassword: z.string().min(1, "Enter your current password").max(128),
+    currentPassword: z
+      .string()
+      .min(1, "Enter your current password")
+      .max(PASSWORD_INPUT_MAX),
     newPassword: passwordValidator,
     confirmPassword: passwordValidator,
   })
@@ -29,14 +38,9 @@ export type UpdatePasswordInput = z.infer<typeof updatePasswordSchema>;
  * is decided on the server from the account's identities.
  */
 export const deleteAccountSchema = z.object({
-  password: z.string().max(128).optional(),
+  password: z.string().max(PASSWORD_INPUT_MAX).optional(),
 });
 export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
-
-const otpSchema = z
-  .string()
-  .trim()
-  .regex(/^\d{6}$/u, "Enter the 6 digit code");
 
 export const requestEmailChangeSchema = z.object({
   newEmail: emailValidator,
@@ -47,7 +51,7 @@ export type RequestEmailChangeInput = z.infer<typeof requestEmailChangeSchema>;
  * needed before the email changes. */
 export const confirmEmailCodeSchema = z.object({
   newEmail: emailValidator,
-  otp: otpSchema,
+  otp: otpValidator,
   address: z.enum(["current", "new"]),
 });
 export type ConfirmEmailCodeInput = z.infer<typeof confirmEmailCodeSchema>;

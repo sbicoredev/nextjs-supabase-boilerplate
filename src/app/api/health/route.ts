@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
+import { reportError } from "~/lib/error-reporter";
 import { asServer } from "~/server/db/client";
 
 // This route is public and unlimited, so a flood of requests must not become a
@@ -13,10 +14,14 @@ function probeDatabase() {
   if (!probe || now - probe.at > PROBE_TTL_MS) {
     const result = asServer((db) => db.execute(sql`select 1`));
     // A failure must not stick for the whole TTL.
+    const entry = { at: now, result };
     result.catch(() => {
-      probe = undefined;
+      // Only clear our own entry, not a newer probe started since.
+      if (probe === entry) {
+        probe = undefined;
+      }
     });
-    probe = { at: now, result };
+    probe = entry;
   }
   return probe.result;
 }
@@ -42,11 +47,11 @@ export async function GET() {
       { status: "ok", timestamp: new Date().toISOString() },
       { status: 200 }
     );
-  } catch {
+  } catch (error) {
     // Deliberately no error detail in the response body — this endpoint is
     // reachable pre-auth, so it shouldn't leak connection strings or stack
-    // traces. Full detail already goes to reportError's structured logs
-    // via the caller's own error boundary if this throws further upstream.
+    // traces. The detail goes to the structured logs instead.
+    reportError(error, { scope: "health-check" });
     return NextResponse.json(
       { status: "error", timestamp: new Date().toISOString() },
       { status: 503 }

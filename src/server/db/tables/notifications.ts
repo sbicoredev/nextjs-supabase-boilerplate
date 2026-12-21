@@ -9,13 +9,14 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-import { app, profiles } from "~/features/auth/server/db-schema";
-
 import type {
   NotificationAction,
   NotificationChannel,
   NotificationStatus,
-} from "../types";
+} from "~/domain/notification";
+
+import { app } from "./app";
+import { profiles } from "./profiles";
 
 export const notification = app.table(
   "notifications",

@@ -8,15 +8,13 @@ import { Field, FieldDescription, FieldLabel } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
 import { toast } from "~/components/ui/toast";
 import { UserAvatar } from "~/components/user-avatar";
+import { AVATAR_MAX_BYTES, AVATAR_MAX_MB } from "~/constants/limits";
 import { useAuth } from "~/contexts/auth-context";
 
 import {
   removeAvatarAction,
   uploadAvatarAction,
 } from "../../actions/profile-action";
-
-/** Also checked on the server; this only avoids a doomed upload. */
-const MAX_BYTES = 2 * 1024 * 1024;
 
 export const AvatarUpload = () => {
   const { user } = useAuth();
@@ -57,10 +55,10 @@ export const AvatarUpload = () => {
             if (!file) {
               return;
             }
-            if (file.size > MAX_BYTES) {
+            if (file.size > AVATAR_MAX_BYTES) {
               toast.add({
                 type: "error",
-                description: "Choose an image of 2 MB or less.",
+                description: `Choose an image of ${AVATAR_MAX_MB} MB or less.`,
               });
               return;
             }
@@ -79,7 +77,9 @@ export const AvatarUpload = () => {
           </Button>
         ) : null}
       </div>
-      <FieldDescription>PNG, JPEG or WebP, up to 2 MB.</FieldDescription>
+      <FieldDescription>
+        PNG, JPEG or WebP, up to {AVATAR_MAX_MB} MB.
+      </FieldDescription>
     </Field>
   );
 };

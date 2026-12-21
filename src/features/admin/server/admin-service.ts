@@ -1,13 +1,14 @@
 import "server-only";
 
 import type { JwtPayload } from "@supabase/supabase-js";
-import { count, desc, ilike, sql } from "drizzle-orm";
 
-import { profiles } from "~/features/auth/server/db-schema";
-import { toAuthUser } from "~/features/auth/server/to-auth-user";
+import { reportError } from "~/lib/error-reporter";
+import { toAuthUser } from "~/server/auth/to-auth-user";
 import { withRls } from "~/server/db/client";
+import { profilesRepo } from "~/server/db/repositories/profiles";
+import { rpc } from "~/server/db/rpc";
 import { removeAllAvatars } from "~/server/storage/avatars";
-import { createAdminClient } from "~/server/supabase/clients";
+import { createAdminClient } from "~/server/supabase/admin-client";
 
 import type { BanUserInput, SetRoleInput, UserIdInput } from "../schemas";
 import { PAGE_SIZE } from "../schemas";
@@ -22,55 +23,37 @@ import { PAGE_SIZE } from "../schemas";
 const PERMANENT_BAN = "876000h";
 
 const authorize = (claims: JwtPayload, userId: string) =>
-  withRls(claims, (tx) =>
-    tx.execute(sql`select private.assert_admin_target(${userId}::uuid)`)
-  );
+  withRls(claims, (tx) => rpc.assertAdminTarget(tx, userId));
 
 export function listUsers(
   { q, page }: { q: string; page: number },
   claims: JwtPayload
 ) {
-  // Escape LIKE wildcards so the search term is taken literally.
-  const filter = q
-    ? ilike(profiles.email, `%${q.replaceAll(/[\\%_]/gu, "\\$&")}%`)
-    : undefined;
   return withRls(claims, async (tx) => {
-    const rows = await tx
-      .select()
-      .from(profiles)
-      .where(filter)
-      .orderBy(desc(profiles.createdAt))
-      .limit(PAGE_SIZE)
-      .offset((page - 1) * PAGE_SIZE);
-    const [total] = await tx
-      .select({ value: count() })
-      .from(profiles)
-      .where(filter);
+    const { rows, total } = await profilesRepo.search(tx, {
+      q,
+      limit: PAGE_SIZE,
+      offset: (page - 1) * PAGE_SIZE,
+    });
     return {
       users: rows.map((row) => ({
         ...toAuthUser(row),
         emailVerified: row.emailVerified,
         createdAt: row.createdAt,
       })),
-      total: total?.value ?? 0,
+      total,
     };
   });
 }
 
 export async function setUserRole(input: SetRoleInput, claims: JwtPayload) {
-  await withRls(claims, (tx) =>
-    tx.execute(
-      sql`select private.admin_set_role(${input.userId}::uuid, ${input.role})`
-    )
-  );
+  await withRls(claims, (tx) => rpc.adminSetRole(tx, input.userId, input.role));
 }
 
 export async function banUser(input: BanUserInput, claims: JwtPayload) {
-  await withRls(claims, (tx) =>
-    tx.execute(
-      sql`select private.admin_set_ban_reason(${input.userId}::uuid, ${input.reason ?? null})`
-    )
-  );
+  // Authorize first, then ban, then record why: a failed ban never leaves a
+  // reason behind for a user who is not banned.
+  await authorize(claims, input.userId);
   const { error } = await createAdminClient().auth.admin.updateUserById(
     input.userId,
     { ban_duration: input.days ? `${input.days * 24}h` : PERMANENT_BAN }
@@ -78,13 +61,14 @@ export async function banUser(input: BanUserInput, claims: JwtPayload) {
   if (error) {
     throw error;
   }
+  await withRls(claims, (tx) =>
+    rpc.adminSetBanReason(tx, input.userId, input.reason ?? null)
+  );
   await revokeUserSessions(input, claims);
 }
 
 export async function unbanUser({ userId }: UserIdInput, claims: JwtPayload) {
-  await withRls(claims, (tx) =>
-    tx.execute(sql`select private.admin_set_ban_reason(${userId}::uuid, null)`)
-  );
+  await authorize(claims, userId);
   const { error } = await createAdminClient().auth.admin.updateUserById(
     userId,
     { ban_duration: "none" }
@@ -92,15 +76,21 @@ export async function unbanUser({ userId }: UserIdInput, claims: JwtPayload) {
   if (error) {
     throw error;
   }
+  await withRls(claims, (tx) => rpc.adminSetBanReason(tx, userId, null));
 }
 
 export async function removeUser({ userId }: UserIdInput, claims: JwtPayload) {
   await authorize(claims, userId);
-  await removeAllAvatars(userId);
   // Profile, notifications and preferences go with it (on delete cascade).
   const { error } = await createAdminClient().auth.admin.deleteUser(userId);
   if (error) {
     throw error;
+  }
+  // After the account: a failure here only leaves inert files behind.
+  try {
+    await removeAllAvatars(userId);
+  } catch (cleanupError) {
+    reportError(cleanupError, { scope: "avatar-cleanup-after-delete" });
   }
 }
 
@@ -108,7 +98,5 @@ export async function revokeUserSessions(
   { userId }: UserIdInput,
   claims: JwtPayload
 ) {
-  await withRls(claims, (tx) =>
-    tx.execute(sql`select private.admin_revoke_sessions(${userId}::uuid)`)
-  );
+  await withRls(claims, (tx) => rpc.adminRevokeSessions(tx, userId));
 }

@@ -4,7 +4,10 @@ Get the app running on your machine with a local Supabase stack.
 
 ## Prerequisites
 
-- Node.js >= 26.15 and pnpm >= 12.29 (see `engines` in `package.json`).
+- Node.js 22.22.2+, 24.15+ or 26+ (the Docker image and CI use 26.15), and pnpm 12.29.
+  `packageManager` in `package.json` pins pnpm; pnpm 10+ downloads that version
+  by itself. Node versions below that floor fail because of the test and lint
+  tools (jsdom, ultracite), not Next.js.
 - Docker, running. The local Supabase stack and Valkey are both containers.
 
 ## Quick start

@@ -1,16 +1,16 @@
 import "server-only";
 
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { sql } from "drizzle-orm";
 import { headers } from "next/headers";
 
 import { reportError } from "~/lib/error-reporter";
 import { withRls } from "~/server/db/client";
+import { rpc } from "~/server/db/rpc";
 import { resolveIp } from "~/server/get-ip";
+import type { AuthOnlyClient } from "~/server/supabase/clients";
 
 /** Call after any step that creates a session. Never fails the sign-in. */
 export async function recordSessionDevice(
-  supabase: SupabaseClient,
+  supabase: AuthOnlyClient,
   accessToken: string
 ) {
   try {
@@ -20,8 +20,10 @@ export async function recordSessionDevice(
     }
     const requestHeaders = await headers();
     await withRls(data.claims, (tx) =>
-      tx.execute(
-        sql`select private.record_session_device(${requestHeaders.get("user-agent")}, ${resolveIp(requestHeaders)})`
+      rpc.recordSessionDevice(
+        tx,
+        requestHeaders.get("user-agent"),
+        resolveIp(requestHeaders)
       )
     );
   } catch (error) {

@@ -9,7 +9,7 @@ SHELL := /bin/bash
 PNPM    ?= pnpm
 COMPOSE ?= docker compose
 
-IMAGE ?= nextjs-boilerplate
+IMAGE ?= nextjs-supabase-boilerplate
 
 # Baked into the client bundle at image build time (see docs/operations/docker.md).
 NEXT_PUBLIC_APP_URL  ?= http://localhost:3000
@@ -70,8 +70,8 @@ ui-add: ## Add a shadcn/ui component: make ui-add c=dialog
 lint: ## Lint and format check (Biome via Ultracite)
 	$(PNPM) lint
 
-.PHONY: fix
-fix: ## Apply lint and format fixes
+.PHONY: format
+format: ## Apply lint and format fixes
 	$(PNPM) lint:fix
 
 .PHONY: typecheck

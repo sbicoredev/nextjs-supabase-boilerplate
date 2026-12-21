@@ -18,15 +18,14 @@ import {
 import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
 import { Separator } from "~/components/ui/separator";
 import { Switch } from "~/components/ui/switch";
-import { ErrorMessage } from "~/constants/error-message";
-import { updatePreferencesSchema } from "~/features/notification/schemas";
 import type {
   NotificationChannel,
   NotificationPreferences,
-} from "~/features/notification/types";
-import { mapToFormError } from "~/utils/form";
+} from "~/domain/notification";
+import { applyActionResult } from "~/utils/form";
 
 import { useUpdateNotificationPreferences } from "../hooks/use-update-notification-preferences";
+import { updatePreferencesSchema } from "../schemas";
 
 const CHANNEL_OPTIONS: { value: NotificationChannel; label: string }[] = [
   { value: "all", label: "All new messages" },
@@ -70,19 +69,7 @@ export const NotificationSettings = ({ defaultValues }: Props) => {
     },
     validators: { onSubmit: updatePreferencesSchema },
     onSubmit: async ({ value, formApi }) => {
-      const result = await mutateAsync(value);
-      if (result?.validationErrors) {
-        formApi.setErrorMap({
-          onSubmit: {
-            form: ErrorMessage.validation.failed,
-            fields: mapToFormError(result.validationErrors.fieldErrors),
-          },
-        });
-      } else if (result?.serverError) {
-        formApi.setErrorMap({
-          onSubmit: { form: result.serverError, fields: {} },
-        });
-      }
+      applyActionResult(await mutateAsync(value), formApi);
     },
   });
 

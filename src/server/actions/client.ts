@@ -5,18 +5,15 @@ import { createSafeActionClient } from "next-safe-action";
 import z from "zod";
 
 import { ErrorMessage } from "~/constants/error-message";
-import { serverEnv } from "~/env/server";
 import { reportError } from "~/lib/error-reporter";
 
 import { getCurrentSession } from "../auth/get-current-session";
-import { checkRateLimit } from "../rate-limit/check";
-import { createUserRateLimit } from "../rate-limit/policies";
 import { ActionError } from "./action-error";
 import { toAuthMessage } from "./auth-error-message";
 import { loggerMiddleware } from "./middleware/logger";
 import {
-  authRoutesRateLimitMiddleware,
-  generalRateLimitMiddleware,
+  ipRateLimitMiddleware,
+  userActionRateLimit,
 } from "./middleware/rate-limit";
 
 // Base client: error handling, logging, metadata
@@ -49,12 +46,12 @@ export const publicAction = createSafeActionClient({
 
 /** Action client with rate limit configured */
 export const rateLimitedPublicAction = publicAction.use(
-  generalRateLimitMiddleware
+  ipRateLimitMiddleware("page")
 );
 
 /** Action client for auth routes with rate limit configured */
 export const authRoutesActionClient = publicAction.use(
-  authRoutesRateLimitMiddleware
+  ipRateLimitMiddleware("auth")
 );
 
 /** Authenticated client: requires valid session */
@@ -71,15 +68,7 @@ export const authenticatedAction = publicAction.use(async ({ next }) => {
 /** Authenticated client with rate limit: requires valid session */
 export const rateLimitedAuthenticatedAction = authenticatedAction.use(
   async ({ next, metadata, ctx }) => {
-    if (serverEnv.RATE_LIMIT_ENABLED) {
-      const outcome = await checkRateLimit(
-        createUserRateLimit(ctx.user.id),
-        metadata.actionName
-      );
-      if (!outcome.ok) {
-        throw new ActionError(ErrorMessage.rateLimit.tooManyRequest);
-      }
-    }
+    await userActionRateLimit(ctx.user.id, metadata.actionName);
     return next();
   }
 );
@@ -91,6 +80,6 @@ export const adminAction = rateLimitedAuthenticatedAction.use(
     if (ctx.user.role !== "admin") {
       throw new ActionError(ErrorMessage.auth.forbidden);
     }
-    return next({ ctx: { isAdmin: true } });
+    return next();
   }
 );

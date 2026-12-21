@@ -1,7 +1,11 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
-import { AUTH_REDIRECT_PATHS, AUTH_ROUTES } from "~/constants/auth";
+import {
+  AUTH_REDIRECT_PATHS,
+  AUTH_ROUTES,
+  OAUTH_ERROR_PARAM_VALUE,
+} from "~/constants/auth";
 import { clientEnv } from "~/env/client";
 import { reportError } from "~/lib/error-reporter";
 import { recordSessionDevice } from "~/server/auth/record-device";
@@ -16,14 +20,17 @@ export async function GET(request: NextRequest) {
   const to = (path: string) =>
     NextResponse.redirect(new URL(path, clientEnv.NEXT_PUBLIC_APP_URL));
 
-  if (!code) {
-    return to(AUTH_ROUTES.signIn);
+  const failed = () =>
+    to(`${AUTH_ROUTES.signIn}?error=${OAUTH_ERROR_PARAM_VALUE}`);
+
+  if (!code || searchParams.has("error")) {
+    return failed();
   }
   const supabase = await createSessionClient();
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) {
     reportError(error, { scope: "oauth-callback" });
-    return to(AUTH_ROUTES.signIn);
+    return failed();
   }
   await recordSessionDevice(supabase, data.session.access_token);
   return to(

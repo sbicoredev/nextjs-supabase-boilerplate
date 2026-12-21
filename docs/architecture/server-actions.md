@@ -121,21 +121,31 @@ codes and email addresses.
 
 ## Calling actions from the client
 
-Client components don't call actions directly in event handlers. They wrap them in
-TanStack Query hooks under `features/<name>/hooks/`. next-safe-action returns
-`{ data, serverError, validationErrors }` instead of throwing, so the hooks turn
-`serverError` into a thrown `Error`. That lets TanStack Query's global handler show
-a toast:
+Client components don't call actions directly in event handlers. They use
+`useServerAction` (`src/shared/hooks/use-server-action.ts`), a thin wrapper over
+TanStack Query's `useMutation`. next-safe-action returns
+`{ data, serverError, validationErrors }` instead of throwing, so a failed action
+still looks like a successful mutation. The wrapper settles that once:
+
+- a result with `serverError` or `validationErrors` is a failure: no success toast,
+  no invalidation, no refresh. It is toasted unless the hook passes
+  `toastErrors: false` (forms show it inline instead);
+- `successMessage`, `invalidate` (query keys from `QUERY_KEYS`), `refresh` and
+  `onSuccess` run only after a real success;
+- `mutateAsync` still resolves with the full, typed result, so a form can pass it
+  to `applyActionResult(result, formApi)` (`src/shared/utils/form.ts`) to show field
+  and form errors.
 
 ```ts
-const result = await listNotificationsAction();
-if (result?.serverError) {
-  throw new Error(result.serverError);
-}
-return result?.data ?? EMPTY;
+export const useRevokeSession = () =>
+  useServerAction(revokeSessionAction, {
+    successMessage: "Session terminated.",
+    invalidate: [QUERY_KEYS.sessions],
+  });
 ```
 
-See `src/features/notification/hooks/use-notifications.ts`. The global handler in
+Reads do not go through actions; they are `GET` endpoints fetched with
+`fetchJson` (see `use-notifications.ts`). The global handler in
 `src/shared/lib/query-client.ts` ignores Next.js redirect errors and honours
 `meta: { skipGlobalHandler: true }` for background polling.
 

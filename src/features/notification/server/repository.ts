@@ -3,8 +3,7 @@ import "server-only";
 import { and, count, desc, eq } from "drizzle-orm";
 
 import type { Tx } from "~/server/db/client";
-
-import { notification, notificationPreference } from "./db-schema";
+import { notification, notificationPreference } from "~/server/db/schema";
 
 /**
  * Queries only. They run inside `withRls`, so RLS already limits them to the

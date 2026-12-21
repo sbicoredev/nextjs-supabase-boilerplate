@@ -1,12 +1,8 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { useServerAction } from "~/hooks/use-server-action";
 
 import { requestPasswordResetOtpAction } from "../actions/auth-action";
-import type { ForgotPasswordInput } from "../schemas";
 
 export const useForgotPassword = () =>
-  useMutation({
-    mutationFn: async (input: ForgotPasswordInput) =>
-      requestPasswordResetOtpAction(input),
-  });
+  useServerAction(requestPasswordResetOtpAction, { toastErrors: false });

@@ -1,12 +1,12 @@
 import "server-only";
 
-import { eq, sql } from "drizzle-orm";
 import { cache } from "react";
 
-import { profiles } from "~/features/auth/server/db-schema";
-import { toAuthUser } from "~/features/auth/server/to-auth-user";
 import { reportError } from "~/lib/error-reporter";
+import { toAuthUser } from "~/server/auth/to-auth-user";
 import { withRls } from "~/server/db/client";
+import { profilesRepo } from "~/server/db/repositories/profiles";
+import { rpc } from "~/server/db/rpc";
 import { createSessionClient } from "~/server/supabase/clients";
 
 /**
@@ -24,17 +24,15 @@ export const getCurrentSession = cache(async () => {
     return null;
   }
   const { claims } = data;
-  const [profile] = await withRls(claims, (tx) =>
-    tx.select().from(profiles).where(eq(profiles.id, claims.sub)).limit(1)
+  const profile = await withRls(claims, (tx) =>
+    profilesRepo.findById(tx, claims.sub)
   );
   if (!profile) {
     // Past the lifetime limit, also delete the session row so its refresh
     // token dies and the browser cannot quietly start a new access token.
     // A no-op for revoked and banned sessions.
     try {
-      await withRls(claims, (tx) =>
-        tx.execute(sql`select private.expire_current_session()`)
-      );
+      await withRls(claims, (tx) => rpc.expireCurrentSession(tx));
     } catch (expireError) {
       reportError(expireError, { scope: "session-expiry" });
     }

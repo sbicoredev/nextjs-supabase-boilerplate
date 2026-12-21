@@ -2,17 +2,17 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { QUERY_KEYS } from "~/constants/query-keys";
+import type { NotificationSummary } from "~/domain/notification";
+import { fetchJson } from "~/lib/fetch-json";
+
 import {
   deleteNotificationAction,
-  listNotificationsAction,
   markAllNotificationsReadAction,
   markNotificationReadAction,
 } from "../actions/notification-action";
-import type { NotificationSummary } from "../types";
 
-export const notificationsKey = ["notifications"] as const;
-
-const EMPTY: NotificationSummary = { items: [], unreadCount: 0 };
+const notificationsKey = QUERY_KEYS.notifications;
 
 /**
  * Pass `initialData` (fetched in a Server Component) from the one place that
@@ -21,13 +21,7 @@ const EMPTY: NotificationSummary = { items: [], unreadCount: 0 };
 export const useNotifications = (initialData?: NotificationSummary) =>
   useQuery({
     queryKey: notificationsKey,
-    queryFn: async () => {
-      const result = await listNotificationsAction();
-      if (result?.serverError) {
-        throw new Error(result.serverError);
-      }
-      return result?.data ?? EMPTY;
-    },
+    queryFn: () => fetchJson<NotificationSummary>("/api/notifications"),
     initialData,
     staleTime: 30 * 1000,
     refetchInterval: 60 * 1000,

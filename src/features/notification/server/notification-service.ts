@@ -1,20 +1,19 @@
 import "server-only";
 
 import type { JwtPayload } from "@supabase/supabase-js";
-import { sql } from "drizzle-orm";
 
-import { ActionError } from "~/server/actions/action-error";
-import { asServer, withRls } from "~/server/db/client";
-import { isSafeRedirectPath } from "~/utils/safe-redirect";
-
-import type { UpdatePreferencesInput } from "../schemas";
 import type {
   NotificationAction,
   NotificationItem,
   NotificationPreferences,
   NotificationSummary,
-} from "../types";
-// biome-ignore lint/performance/noNamespaceImport: repository functions read as `repository.x()` at call sites, which keeps the data-access layer visible.
+} from "~/domain/notification";
+import { ActionError } from "~/server/actions/action-error";
+import { asServer, withRls } from "~/server/db/client";
+import { rpc } from "~/server/db/rpc";
+import { isSafeRedirectPath } from "~/utils/safe-redirect";
+
+import type { UpdatePreferencesInput } from "../schemas";
 import * as repository from "./repository";
 
 const LIST_LIMIT = 50;
@@ -59,9 +58,11 @@ export async function createNotification(
   }
   const actions = input.actions ? JSON.stringify(input.actions) : null;
   await asServer((db) =>
-    db.execute(
-      sql`select private.create_notification(${userId}::uuid, ${input.title}, ${input.body}, ${actions}::jsonb)`
-    )
+    rpc.createNotification(db, userId, {
+      title: input.title,
+      body: input.body,
+      actionsJson: actions,
+    })
   );
 }
 
@@ -102,6 +103,12 @@ export async function getPreferences(
   const row = await withRls(claims, (tx) =>
     repository.findPreferences(tx, claims.sub)
   );
+  return toPreferences(row);
+}
+
+function toPreferences(
+  row: repository.PreferenceRow | undefined
+): NotificationPreferences {
   if (!row) {
     return DEFAULT_PREFERENCES;
   }
@@ -119,8 +126,9 @@ export async function updatePreferences(
   claims: JwtPayload,
   input: UpdatePreferencesInput
 ) {
-  await withRls(claims, (tx) =>
+  // The upsert already returns the saved row: no second query needed.
+  const row = await withRls(claims, (tx) =>
     repository.upsertPreferences(tx, claims.sub, input)
   );
-  return getPreferences(claims);
+  return toPreferences(row);
 }

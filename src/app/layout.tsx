@@ -8,21 +8,23 @@ import "../styles/globals.css";
 export const metadata: Metadata = constructMetadata({});
 
 /**
- * Intentionally does NOT read `cookies()`/`headers()` or fetch the session.
+ * Why there are three `<html>` documents (one each in `(site)`, `(auth)` and
+ * `(dashboard)`, all rendering `RootDocument`) and this layout has none:
  *
- * Reading request data (cookies/headers) in the root layout opts the ENTIRE
- * app out of static rendering, because Next.js determines a route's
- * static/dynamic status from its whole layout tree. Session- and
- * theme-cookie-dependent data now lives in the route-group layouts that
- * actually need it:
- *   - `(dashboard)/dashboard/layout.tsx` — real, DB-verified session check,
- *     already dynamic because it's an authenticated area.
- *   - `(site)` / `(auth)` — auth-aware UI (Header/Nav) reads the session
- *     client-side via `useSessionUser()` instead, so these routes
- *     stay eligible for static rendering / ISR.
+ * Reading `cookies()`/`headers()` in a root layout opts the ENTIRE app out of
+ * static rendering, because a route's static/dynamic status comes from its whole
+ * layout tree. The dashboard must read its theme cookie to set attributes on
+ * `<html>` (dark class, direction, preset, fonts), because dialogs and menus
+ * portal to <body>, outside any wrapper element. Giving each group its own
+ * root keeps the public site static and puts the cookie read only where it is
+ * needed. The price: navigating between groups is a full page load.
+ *
+ * Collapsing to one root needs the dashboard theme applied without a server
+ * read (pre-paint script + client effect), i.e. one theme mechanism instead of
+ * two. That is the "one theme mechanism" work, and it should land with it.
  *
  * `<Providers>` only sets up client-side context (TanStack Query, tooltips,
- * toasts) — it does not read any request data.
+ * toasts); it does not read any request data.
  */
 export default function RootLayout({ children }: React.PropsWithChildren) {
   return <Providers>{children}</Providers>;

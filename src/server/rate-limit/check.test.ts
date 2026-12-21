@@ -59,4 +59,24 @@ describe("checkRateLimit", () => {
       expect(outcome.ok).toBe(true);
     }
   });
+
+  it("lets a caller choose to fail open, and still reports", async () => {
+    const outcome = await checkRateLimit(
+      limiter(() => Promise.reject(new Error("redis down"))),
+      "1.2.3.4",
+      { failMode: "open" }
+    );
+    expect(outcome.ok).toBe(true);
+    expect(reportError).toHaveBeenCalledOnce();
+  });
+
+  it("never puts the identifier (an email, for OTP checks) in the log", async () => {
+    await checkRateLimit(
+      limiter(() => Promise.reject(new Error("redis down"))),
+      "victim@example.com"
+    );
+    expect(JSON.stringify(reportError.mock.calls)).not.toContain(
+      "victim@example.com"
+    );
+  });
 });

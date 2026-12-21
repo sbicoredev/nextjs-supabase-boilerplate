@@ -2,13 +2,12 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import type { AuthUser } from "../types";
-
-export const SESSION_QUERY_KEY = ["session"] as const;
+import { QUERY_KEYS } from "~/constants/query-keys";
+import type { AuthUser } from "~/domain/auth";
 
 export const useSessionUser = () =>
   useQuery({
-    queryKey: SESSION_QUERY_KEY,
+    queryKey: QUERY_KEYS.session,
     queryFn: async (): Promise<AuthUser | null> => {
       const response = await fetch("/api/session", { cache: "no-store" });
       if (!response.ok) {

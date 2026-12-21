@@ -37,7 +37,6 @@ The client column uses these names:
 | `deleteAccountAction`       | user   | `deleteAccountSchema`        | With a password on the account: the password is required and re-checked (same guess limit). Without one (OAuth only): the sign-in must be less than 24 hours old. Deletes the avatars, then the user       |
 | `requestEmailChangeAction`  | user   | `requestEmailChangeSchema`   | Asks Supabase to change the address. It sends one code to the current address and one to the new address, and changes nothing until both are confirmed                                                     |
 | `confirmEmailCodeAction`    | user   | `confirmEmailCodeSchema`     | Confirms one of the two codes (`address: "current"` or `"new"`). The current address is read from the session, never from the input. Uses the per-address code limit                                       |
-| `listSessionsAction`        | user   | none                         | The caller's live sessions (id, user agent, IP, created) from `private.list_my_sessions()`                                                                                                                 |
 | `revokeSessionAction`       | user   | `sessionIdSchema`            | Deletes one session by id; the function only deletes the caller's own                                                                                                                                      |
 | `revokeOtherSessionsAction` | user   | none                         | Ends every session except this one                                                                                                                                                                         |
 
@@ -45,7 +44,6 @@ The client column uses these names:
 
 | Action                           | Client | Input                     | Behaviour                                                                             |
 | -------------------------------- | ------ | ------------------------- | ------------------------------------------------------------------------------------- |
-| `listNotificationsAction`        | user   | none                      | Latest 50 notifications and the total unread count                                    |
 | `markNotificationReadAction`     | user   | `notificationIdSchema`    | Marks one read; "Notification not found." when it's not the caller's or doesn't exist |
 | `markAllNotificationsReadAction` | user   | none                      | Marks all unread as read                                                              |
 | `deleteNotificationAction`       | user   | `notificationIdSchema`    | Deletes one; same "not found" rule                                                    |
@@ -94,8 +92,8 @@ again in `private.assert_admin_target`.
 | `banUserSchema`             | `userId` (UUID), `reason?` (trimmed, at most 200), `days?` (integer 1 to 365; leave out for a permanent ban) |
 
 Password rules apply wherever a password is chosen or checked at sign-in
-(`passwordValidator` in `src/shared/lib/validators/common.ts`): 8 to 30 characters,
-with a lowercase letter, an uppercase letter and a digit. The upper limit of 30 also
+(`passwordValidator` in `src/shared/lib/validators/common.ts`): 8 to 64 characters,
+with a lowercase letter, an uppercase letter and a digit. The upper limit of 64 also
 applies at sign-in, so a longer password can neither be set nor used. See
 [Security](../operations/security.md#known-limits). Email addresses use Zod's email
 validator.
@@ -116,3 +114,10 @@ Actions return next-safe-action's result object:
 ```
 
 Actions that call `redirect()` don't return on success.
+
+## Reads are not actions
+
+Listing the caller's sessions and notifications is a plain `GET`
+(`/api/sessions`, `/api/notifications`), wrapped by `apiRoute()` for the limits
+and the session check. Actions are for changes: they are POSTs and the browser
+runs them one at a time, which suits a click but not a poll.

@@ -1,18 +1,16 @@
 import "server-only";
 
 import type { JwtPayload } from "@supabase/supabase-js";
-import { eq } from "drizzle-orm";
 
-import { ErrorMessage } from "~/constants/error-message";
-import { serverEnv } from "~/env/server";
-import { profiles } from "~/features/auth/server/db-schema";
+import { reportError } from "~/lib/error-reporter";
 import { ActionError } from "~/server/actions/action-error";
 import { recordSessionDevice } from "~/server/auth/record-device";
 import { withRls } from "~/server/db/client";
-import { checkRateLimit } from "~/server/rate-limit/check";
-import { getPasswordAttemptRateLimit } from "~/server/rate-limit/policies";
+import { profilesRepo } from "~/server/db/repositories/profiles";
+import { rateLimitOrThrow } from "~/server/rate-limit/enforce";
 import { removeAllAvatars } from "~/server/storage/avatars";
-import { createAdminClient, createAuthClient } from "~/server/supabase/clients";
+import { createAdminClient } from "~/server/supabase/admin-client";
+import { createAuthClient } from "~/server/supabase/clients";
 
 import type {
   ConfirmEmailCodeInput,
@@ -21,31 +19,21 @@ import type {
   UpdatePasswordInput,
   UpdateProfileInput,
 } from "../schemas/profile-schema";
-
-/** How recently an account without a password must have signed in to delete. */
-const FRESH_SIGN_IN_SECONDS = 24 * 60 * 60;
+import { hasFreshSignIn } from "./fresh-sign-in";
 
 export async function updateProfile(
   input: UpdateProfileInput,
   claims: JwtPayload
 ) {
   await withRls(claims, (tx) =>
-    tx
-      .update(profiles)
-      .set({ name: input.name })
-      .where(eq(profiles.id, claims.sub))
+    profilesRepo.updateName(tx, claims.sub, input.name)
   );
 }
 
 /** Proves the person at the keyboard knows the password, not just has a cookie. */
 async function reauthenticate(userId: string, email: string, password: string) {
   // Whoever holds the session cookie gets a few guesses, not unlimited ones.
-  if (serverEnv.RATE_LIMIT_ENABLED) {
-    const outcome = await checkRateLimit(getPasswordAttemptRateLimit(), userId);
-    if (!outcome.ok) {
-      throw new ActionError(ErrorMessage.rateLimit.tooManyRequest);
-    }
-  }
+  await rateLimitOrThrow("password", userId);
   const supabase = await createAuthClient();
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
@@ -99,18 +87,20 @@ export async function deleteAccount(
       throw new ActionError("Enter your password to delete your account.");
     }
     await reauthenticate(user.id, user.email ?? "", password);
-  } else {
-    const [method] = claims.amr ?? [];
-    const signedInAt = typeof method === "object" ? method.timestamp : 0;
-    if (Date.now() / 1000 - signedInAt > FRESH_SIGN_IN_SECONDS) {
-      throw new ActionError("Please sign in again, then delete your account.");
-    }
+  } else if (!hasFreshSignIn(claims.amr, Date.now() / 1000)) {
+    throw new ActionError("Please sign in again, then delete your account.");
   }
 
-  await removeAllAvatars(user.id);
+  // The account goes first: if this fails nothing was lost. Leftover avatar
+  // files are then cleaned up best-effort (they are inert without the user).
   const removed = await createAdminClient().auth.admin.deleteUser(user.id);
   if (removed.error) {
     throw removed.error;
+  }
+  try {
+    await removeAllAvatars(user.id);
+  } catch (cleanupError) {
+    reportError(cleanupError, { scope: "avatar-cleanup-after-delete" });
   }
   await supabase.auth.signOut({ scope: "local" });
 }

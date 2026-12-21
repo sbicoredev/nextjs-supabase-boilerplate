@@ -1,18 +1,12 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-
-import { toast } from "~/components/ui/toast";
+import { QUERY_KEYS } from "~/constants/query-keys";
+import { useServerAction } from "~/hooks/use-server-action";
 
 import { revokeOtherSessionsAction } from "../actions/session-action";
 
-export const useRevokeOtherSessions = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => revokeOtherSessionsAction(),
-    onSuccess: () => {
-      toast.add({ type: "success", description: "All Sessions terminated." });
-      queryClient.invalidateQueries({ queryKey: ["sessions"] });
-    },
+export const useRevokeOtherSessions = () =>
+  useServerAction(() => revokeOtherSessionsAction(), {
+    successMessage: "All Sessions terminated.",
+    invalidate: [QUERY_KEYS.sessions],
   });
-};

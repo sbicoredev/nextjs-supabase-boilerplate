@@ -1,17 +1,10 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { useServerAction } from "~/hooks/use-server-action";
 
 import { sendVerificationOtpAction } from "../actions/auth-action";
-import type { SendVerificationOtpInput } from "../schemas";
 
 export const useSendVerificationOTP = () =>
-  useMutation({
-    mutationFn: async (input: SendVerificationOtpInput) =>
-      sendVerificationOtpAction(input),
-    onSuccess: ({ serverError }) => {
-      if (serverError) {
-        throw new Error(serverError);
-      }
-    },
+  useServerAction(sendVerificationOtpAction, {
+    successMessage: "A new code is on its way.",
   });

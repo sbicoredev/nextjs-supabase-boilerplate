@@ -23,4 +23,14 @@ describe("resolveDbConfig", () => {
     const config = resolveDbConfig("postgresql://u:p@127.0.0.1/postgres", {});
     expect(config.ssl).toBe(false);
   });
+
+  it("accepts a CA written with escaped newlines, as env files require", () => {
+    const config = resolveDbConfig("postgresql://u:p@db.example.com/postgres", {
+      ca: "-----BEGIN-----\\nabc\\n-----END-----",
+    });
+    expect(config.ssl).toEqual({
+      rejectUnauthorized: true,
+      ca: "-----BEGIN-----\nabc\n-----END-----",
+    });
+  });
 });

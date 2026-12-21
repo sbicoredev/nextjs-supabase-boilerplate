@@ -1,11 +1,6 @@
 import "server-only";
 
-import { ErrorMessage } from "~/constants/error-message";
-import { serverEnv } from "~/env/server";
-import { ActionError } from "~/server/actions/action-error";
-
-import { checkRateLimit } from "./check";
-import { getOtpDailyRateLimit, getOtpRateLimit } from "./policies";
+import { rateLimitOrThrow, resetRateLimit } from "./enforce";
 
 const normalize = (email: string) => email.trim().toLowerCase();
 
@@ -20,29 +15,13 @@ const normalize = (email: string) => email.trim().toLowerCase();
  * so there is no way to tell the owner from the attacker.
  */
 export async function limitOtpAttempts(email: string) {
-  if (!serverEnv.RATE_LIMIT_ENABLED) {
-    return;
-  }
-  const identifier = normalize(email);
+  const key = normalize(email);
   // Burst first; the daily counter only sees attempts the burst limit let by.
-  const burst = await checkRateLimit(getOtpRateLimit(), identifier);
-  if (!burst.ok) {
-    throw new ActionError(ErrorMessage.rateLimit.tooManyRequest);
-  }
-  const daily = await checkRateLimit(getOtpDailyRateLimit(), identifier);
-  if (!daily.ok) {
-    throw new ActionError(ErrorMessage.rateLimit.tooManyRequest);
-  }
+  await rateLimitOrThrow("otp", key);
+  await rateLimitOrThrow("otpDaily", key);
 }
 
 /** A correct code proves the owner is here: start counting from zero again. */
 export async function clearOtpAttempts(email: string) {
-  if (!serverEnv.RATE_LIMIT_ENABLED) {
-    return;
-  }
-  const identifier = normalize(email);
-  await Promise.allSettled([
-    getOtpRateLimit().resetUsedTokens(identifier),
-    getOtpDailyRateLimit().resetUsedTokens(identifier),
-  ]);
+  await resetRateLimit(["otp", "otpDaily"], normalize(email));
 }

@@ -1,11 +1,10 @@
 "use client";
 
-import { useForm } from "@tanstack/react-form";
-import { AlertTriangleIcon } from "lucide-react";
+import { cn } from "cn";
 import Link from "next/link";
 
 import { ButtonSpinner } from "~/components/button-spinner";
-import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
+import { useAppForm } from "~/components/form/use-app-form";
 import { Button } from "~/components/ui/button";
 import {
   Card,
@@ -15,16 +14,9 @@ import {
   CardHeader,
   CardTitle,
 } from "~/components/ui/card";
-import { Field, FieldError, FieldGroup } from "~/components/ui/field";
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from "~/components/ui/input-otp";
+import { Field, FieldGroup } from "~/components/ui/field";
 import { AUTH_ROUTES } from "~/constants/auth";
-import { ErrorMessage } from "~/constants/error-message";
-import { cn } from "~/lib/utils";
-import { mapToFormError } from "~/utils/form";
+import { applyActionResult, submitForm } from "~/utils/form";
 
 import { useSendVerificationOTP } from "../hooks/use-send-verification-otp";
 import { useVerifyEmail } from "../hooks/use-verify-email";
@@ -35,27 +27,16 @@ type Props = React.ComponentProps<"div"> & {
 };
 
 export const VerifyEmailForm = ({ email, className, ...props }: Props) => {
-  const { mutateAsync, isSuccess, isPending: isVerifying } = useVerifyEmail();
+  const { mutateAsync, isPending: isVerifying } = useVerifyEmail();
   const { mutate: resendOTP, isPending: isSendingOTP } =
     useSendVerificationOTP();
 
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: { otp: "" },
     validators: { onSubmit: verifyEmailSchema.omit({ email: true }) },
     onSubmit: async ({ value, formApi }) => {
       // On success the action redirects and resolves with nothing.
-      const { validationErrors, serverError } =
-        (await mutateAsync({ email, otp: value.otp })) ?? {};
-      if (validationErrors) {
-        formApi.setErrorMap({
-          onSubmit: {
-            form: ErrorMessage.validation.failed,
-            fields: mapToFormError(validationErrors.fieldErrors),
-          },
-        });
-      } else if (serverError) {
-        formApi.setErrorMap({ onSubmit: { form: serverError, fields: {} } });
-      }
+      applyActionResult(await mutateAsync({ email, otp: value.otp }), formApi);
     },
   });
 
@@ -71,58 +52,21 @@ export const VerifyEmailForm = ({ email, className, ...props }: Props) => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form
-            method="post"
-            onSubmit={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              form.handleSubmit();
-            }}
-          >
+          <form onSubmit={submitForm(form)}>
             <FieldGroup>
-              <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
-                {(errors) =>
-                  errors && isSuccess ? (
-                    <Alert className="border border-red-500/20 bg-red-500/10">
-                      <AlertTriangleIcon />
-                      <AlertTitle>Request Error</AlertTitle>
-                      <AlertDescription>{errors.toString()}</AlertDescription>
-                    </Alert>
-                  ) : null
-                }
-              </form.Subscribe>
+              <form.AppForm>
+                <form.FormError />
+              </form.AppForm>
 
-              <form.Field name="otp">
-                {(field) => {
-                  const isInvalid =
-                    field.state.meta.isTouched && !field.state.meta.isValid;
-                  return (
-                    <Field data-invalid={isInvalid}>
-                      <InputOTP maxLength={6} onChange={field.handleChange}>
-                        <InputOTPGroup className="min-w-full place-content-center">
-                          <InputOTPSlot index={0} />
-                          <InputOTPSlot index={1} />
-                          <InputOTPSlot index={2} />
-                          <InputOTPSlot index={3} />
-                          <InputOTPSlot index={4} />
-                          <InputOTPSlot index={5} />
-                        </InputOTPGroup>
-                      </InputOTP>
-                      <FieldError errors={field.state.meta.errors} />
-                    </Field>
-                  );
-                }}
-              </form.Field>
+              <form.AppField name="otp">
+                {(field) => <field.OtpField />}
+              </form.AppField>
 
-              <form.Subscribe
-                selector={(state) => [state.canSubmit, state.isSubmitting]}
-              >
-                {([canSubmit, isSubmitting]) => (
-                  <ButtonSpinner disabled={!canSubmit} spin={isSubmitting}>
-                    {isSubmitting ? "Verifing…" : "Verify"}
-                  </ButtonSpinner>
-                )}
-              </form.Subscribe>
+              <form.AppForm>
+                <form.SubmitButton submittingLabel="Verifying…">
+                  Verify
+                </form.SubmitButton>
+              </form.AppForm>
 
               <Field>
                 <ButtonSpinner

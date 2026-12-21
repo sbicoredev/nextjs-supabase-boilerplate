@@ -1,7 +1,6 @@
+import type { AuthUser } from "~/domain/auth";
 import { avatarSrc } from "~/lib/avatar";
-
-import type { AuthUser } from "../types";
-import type { profiles } from "./db-schema";
+import type { profiles } from "~/server/db/schema";
 
 export function toAuthUser(profile: typeof profiles.$inferSelect): AuthUser {
   return {

@@ -14,7 +14,7 @@ pnpm db:seed
 pnpm dev
 ```
 
-You'll need Node >= 26.15 and pnpm >= 12.29 (see `engines` in `package.json`).
+You'll need Node 22.22.2+, 24.15+ or 26+ and pnpm 12.29 (`engines` and `packageManager` in `package.json`).
 
 ## Branch names
 
@@ -33,7 +33,7 @@ pnpm test:e2e             # needs `pnpm build` and the stack running
 
 A few rules that come up often:
 
-- **Schema changes:** edit the feature's `server/db-schema.ts`, run
+- **Schema changes:** edit the table in `src/server/db/tables/`, run
   `pnpm db:generate`, and commit the generated SQL **and**
   `supabase/migrations/meta`. Policies, grants, functions and triggers are
   hand-written SQL in a new migration file. Never edit an old one.

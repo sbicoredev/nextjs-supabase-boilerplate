@@ -22,7 +22,7 @@ Once the first deploy is up, work through
 
 | Component              | Requirement                                                                                                                                               |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| App runtime            | The `runner` image, or Node >= 26.15 running the standalone build                                                                                         |
+| App runtime            | The `runner` image, or Node 22.22.2+/24.15+/26+ running the standalone build                                                                              |
 | Supabase project       | Auth, Postgres and Storage. Create it with the same Postgres major version as `db.major_version` in `supabase/config.jsonc` (17)                          |
 | Redis (Upstash)        | An Upstash Redis REST URL and token: rate limiting is on by default in production, and the app refuses to boot without them                               |
 | Email                  | Sent by Supabase Auth, not by the app. Use your own SMTP provider and check the limits of the built-in mailer for your plan ([Email](../guides/email.md)) |

@@ -2,21 +2,13 @@ import "server-only";
 
 import { cookies } from "next/headers";
 import { cache } from "react";
-import type { StorageValue } from "zustand/middleware";
 
-import {
-  DASHBOARD_THEME_COOKIE_NAME,
-  DEFAULT_THEME_PREFERENCE,
-} from "~/constants/theme";
-import type { ThemePreference } from "~/contexts/theme-context";
+import { DASHBOARD_THEME_COOKIE_NAME } from "~/constants/theme";
 
-export const getThemePreference = cache(async () => {
-  const v = (await cookies()).get(DASHBOARD_THEME_COOKIE_NAME)?.value;
-  if (!v) {
-    return DEFAULT_THEME_PREFERENCE;
-  }
-  return (
-    (JSON.parse(v) as Nullable<StorageValue<ThemePreference>>)?.state ||
-    DEFAULT_THEME_PREFERENCE
-  );
-});
+import { parseThemePreference } from "./preference";
+
+export const getThemePreference = cache(async () =>
+  parseThemePreference(
+    (await cookies()).get(DASHBOARD_THEME_COOKIE_NAME)?.value
+  )
+);

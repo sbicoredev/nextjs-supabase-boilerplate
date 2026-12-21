@@ -11,7 +11,7 @@ RLS and a pgTAP test. And queries run as the signed-in user through `withRls`.
 
 ```mermaid
 flowchart LR
-  T["1. Table<br/>db-schema.ts"] --> M["2. Migration<br/>grants and RLS"]
+  T["1. Table<br/>server/db/tables"] --> M["2. Migration<br/>grants and RLS"]
   M --> R["3. Repository"] --> S["4. Service"]
   S --> Z["5. Zod schemas"] --> A["6. Actions"]
   A --> H["7. Hooks"] --> U["8. UI and barrel"]
@@ -20,12 +20,13 @@ flowchart LR
 
 ## 1. Define the table
 
-`src/features/bookmark/server/db-schema.ts`
+`src/server/db/tables/bookmark.ts` (tables live below the features, so any layer can use them)
 
 ```ts
 import { index, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
-import { app, profiles } from "~/features/auth/server/db-schema";
+import { app } from "./app";
+import { profiles } from "./profiles";
 
 export const bookmark = app.table(
   "bookmarks",
@@ -49,7 +50,7 @@ Tables go in the `app` schema (`app.table(...)`), which the Supabase Data API
 doesn't expose. Re-export the file from `src/server/db/schema.ts`:
 
 ```ts
-export * from "~/features/bookmark/server/db-schema";
+export * from "./tables/bookmark";
 ```
 
 Generate the table migration (the SQL file **and** `supabase/migrations/meta`):
@@ -107,7 +108,7 @@ import { and, desc, eq } from "drizzle-orm";
 
 import type { Tx } from "~/server/db/client";
 
-import { bookmark } from "./db-schema";
+import { bookmark } from "~/server/db/schema";
 
 export function listByUser(tx: Tx, userId: string, limit: number) {
   return tx

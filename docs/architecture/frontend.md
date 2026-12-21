@@ -84,11 +84,15 @@ server render the right theme on the first paint.
 - `src/shared/components/ui/` has the shadcn/ui primitives (style `base-vega`,
   built on `@base-ui/react`, Lucide icons, RTL support). Add more with
   `pnpm ui:add <component>`. These files are excluded from coverage.
-- `src/shared/components/` has shared composites: `dashboard-sidebar/`, `sections/`
-  (site header, footer, nav), `app-breadcrumb`, `user-avatar`, `logo` and others.
+- `src/shared/components/` has shared composites: `app-breadcrumb`, `user-avatar`,
+  `logo`, and the form pieces in `form/` (`useAppForm`, `TextField`, `OtpField`,
+  `SubmitButton`, `FormError`).
+- `src/widgets/` has the page shell that needs features: `dashboard-sidebar/` and
+  `sections/` (site header, footer, nav). They live above `features/` so `shared/`
+  never imports a feature.
 - Feature components live in `features/<name>/components`.
 
-The `cn()` helper in `src/shared/lib/utils.ts` merges Tailwind classes.
+The `cn()` helper in `cn` merges Tailwind classes.
 
 ## Navigation
 

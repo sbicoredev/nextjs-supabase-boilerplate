@@ -35,18 +35,19 @@ const contentSecurityPolicy = [
 ].join("; ");
 
 const config: NextConfig = {
+  experimental: {
+    agentUpgrade: false,
+    // Lets src/app/global-not-found.tsx render the 404 for unmatched URLs with
+    // its own <html>/<body> (the root layout has none; see that file).
+    globalNotFound: true,
+    // Avatar uploads go through a Server Action (2 MB limit + form overhead).
+    serverActions: { bodySizeLimit: "3mb" },
+  },
   output: "standalone",
   poweredByHeader: false,
   compress: true,
   reactStrictMode: true,
   images: { formats: ["image/avif", "image/webp"] },
-  // Lets src/app/global-not-found.tsx render the 404 for unmatched URLs with
-  // its own <html>/<body> (the root layout has none; see that file).
-  experimental: {
-    globalNotFound: true,
-    // Avatar uploads go through a Server Action (2 MB limit + form overhead).
-    serverActions: { bodySizeLimit: "3mb" },
-  },
   transpilePackages: ["@t3-oss/env-nextjs", "@t3-oss/env-core"],
   headers: async () => [
     {

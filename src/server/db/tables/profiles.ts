@@ -1,24 +1,8 @@
 import { sql } from "drizzle-orm";
-import {
-  boolean,
-  check,
-  pgSchema,
-  text,
-  timestamp,
-  uuid,
-} from "drizzle-orm/pg-core";
+import { boolean, check, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { authUsers } from "drizzle-orm/supabase";
 
-/**
- * Every application table lives in the `app` schema, which is NOT listed in the
- * Supabase Data API's exposed schemas (supabase/config.jsonc), so none of them
- * is reachable over REST/GraphQL. Access goes through the server (see
- * server/db/client.ts) and is still subject to RLS.
- *
- * RLS policies, grants, triggers and functions are SQL:
- * supabase/migrations/*_security.sql.
- */
-export const app = pgSchema("app");
+import { app } from "./app";
 
 /** One row per `auth.users` row, created by a database trigger. */
 export const profiles = app.table(

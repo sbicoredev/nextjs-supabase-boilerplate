@@ -1,6 +1,4 @@
 import { AppBreadcrumbs } from "~/components/app-breadcrumb";
-import { DashboardSidebar } from "~/components/dashboard-sidebar";
-import { UserMenu } from "~/components/dashboard-sidebar/user-menu";
 import { DashboardThemeToggle } from "~/components/dashboard-theme-toggle";
 import { Button } from "~/components/ui/button";
 import { Separator } from "~/components/ui/separator";
@@ -19,6 +17,8 @@ import {
   ThemeCustomizer,
 } from "~/features/theme";
 import { requireSession } from "~/server/auth/guards";
+import { DashboardSidebar } from "~/widgets/dashboard-sidebar";
+import { UserMenu } from "~/widgets/dashboard-sidebar/user-menu";
 
 type Props = {
   children: React.ReactNode;

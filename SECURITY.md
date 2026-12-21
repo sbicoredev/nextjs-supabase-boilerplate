@@ -4,7 +4,12 @@
 
 Please **don't** open a public issue for a security problem. Report it privately
 through GitHub's ["Report a vulnerability"](../../security/advisories/new) form
-on this repository, or email the maintainer listed in `package.json`.
+on this repository.
+
+> **Forking this template?** Replace this section with your own contact before you
+> publish. Enable GitHub's private vulnerability reporting (Settings → Security) so
+> the form above works for your repository, or add an address. `pnpm init:project
+> --security-email you@example.com` does the latter.
 
 Tell us what you found, how to reproduce it and what you think the impact is. You
 should get an acknowledgement within a few days.

@@ -22,7 +22,7 @@ export const SIDEBAR_VARIANT = ["sidebar", "floating", "inset"] as const;
 export const SIDEBAR_COLLAPSIBLE = ["offcanvas", "icon", "none"] as const;
 
 export const DEFAULT_THEME_PREFERENCE: ThemePreference = {
-  isCustomizerOpen: true,
+  isCustomizerOpen: false,
   themeMode: "system",
   themePreset: "default",
   fontPrimary: "geist",

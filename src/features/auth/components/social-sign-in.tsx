@@ -2,12 +2,12 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "~/components/ui/button";
 import { toast } from "~/components/ui/toast";
 import type { OAuthProvider } from "~/constants/auth";
-import { CALLBACK_QUERY_NAME } from "~/constants/auth";
+import { CALLBACK_QUERY_NAME, OAUTH_ERROR_PARAM_VALUE } from "~/constants/auth";
 import { ErrorMessage } from "~/constants/error-message";
 
 import { oauthSignInAction } from "../actions/auth-action";
@@ -51,6 +51,13 @@ export const SocialSignIn = ({ providers, verb = "Continue" }: Props) => {
   const searchParams = useSearchParams();
   const [pending, setPending] = useState<OAuthProvider | null>(null);
 
+  const oauthFailed = searchParams.get("error") === OAUTH_ERROR_PARAM_VALUE;
+  useEffect(() => {
+    if (oauthFailed) {
+      toast.add({ type: "error", description: ErrorMessage.auth.oauthFailed });
+    }
+  }, [oauthFailed]);
+
   if (providers.length === 0) {
     return null;
   }
@@ -66,7 +73,7 @@ export const SocialSignIn = ({ providers, verb = "Continue" }: Props) => {
       setPending(null);
       toast.add({
         type: "error",
-        description: result.serverError || ErrorMessage.auth.couldNotStartOauth,
+        description: result.serverError,
       });
     }
   };

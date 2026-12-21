@@ -7,6 +7,7 @@ import { siteConfig } from "~/configs/site-config";
 type Props = {
   title?: string;
   description?: string;
+  /** Absolute URL or site path of the share image. Default: the site's OG image. */
   image?: string;
   video?: string;
   canonicalUrl?: string;
@@ -15,19 +16,29 @@ type Props = {
 export function constructMetadata({
   title = siteConfig.name,
   description = siteConfig.description,
+  image = "/opengraph-image.png",
   video,
   canonicalUrl,
+  openGraph,
+  twitter,
   ...rest
 }: Props): Metadata {
+  const imageUrl = new URL(image, siteConfig.url).toString();
+  const shareImage = {
+    url: imageUrl,
+    width: 1200,
+    height: 630,
+    alt: siteConfig.name,
+  };
   return {
     title: { default: title, template: `%s - ${title}` },
     description,
     keywords: ["Next.js", "React", "Shadcn"],
     authors: {
-      name: siteConfig.author.name,
-      url: siteConfig.author.github,
+      name: siteConfig.owner.name,
+      ...(siteConfig.owner.url && { url: siteConfig.owner.url }),
     },
-    creator: siteConfig.author.name,
+    creator: siteConfig.owner.name,
     icons: {
       icon: [
         { url: "/favicon.ico", type: "image/x-icon", sizes: "32x32" },
@@ -36,48 +47,31 @@ export function constructMetadata({
       apple: { url: "/apple-icon.png", type: "image/png", sizes: "180x180" },
     },
     metadataBase: new URL(siteConfig.url),
-    alternates: {
-      // types: {
-      //   "application/rss+xml": `${siteConfig.url}/rss.xml`,
-      // },
-      canonical: canonicalUrl,
-    },
+    alternates: { canonical: canonicalUrl },
+    ...rest,
+    // Merged last so a caller's `openGraph` / `twitter` adds to the defaults
+    // instead of replacing them wholesale.
     openGraph: {
       type: "website",
-      title: title ?? undefined,
-      description: description ?? undefined,
+      title,
+      description,
       siteName: siteConfig.name,
       url: siteConfig.url,
-      images: [
-        {
-          url: `${siteConfig.url}/opengraph-image.png`,
-          width: 1200,
-          height: 630,
-          alt: siteConfig.name,
-        },
-      ],
+      images: [shareImage],
       ...(video && { videos: video }),
-      ...rest.openGraph,
+      ...openGraph,
     },
     twitter: {
-      title: title ?? undefined,
-      description: description ?? undefined,
-      site: `@${siteConfig.socialAccount.x}`,
-      creator: siteConfig.author.x,
+      title,
+      description,
+      ...(siteConfig.xHandle && {
+        site: `@${siteConfig.xHandle}`,
+        creator: `@${siteConfig.xHandle}`,
+      }),
       card: "summary_large_image",
-      images: [
-        {
-          // Same 1200x630 asset as Open Graph; there is no separate
-          // twitter-image file.
-          url: `${siteConfig.url}/opengraph-image.png`,
-          width: 1200,
-          height: 630,
-          alt: siteConfig.name,
-        },
-      ],
+      images: [shareImage],
       ...(video && { player: video }),
-      ...rest.twitter,
+      ...twitter,
     },
-    ...rest,
   };
 }

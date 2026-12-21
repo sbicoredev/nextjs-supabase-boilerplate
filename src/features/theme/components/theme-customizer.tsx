@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { LayoutIcon, PaletteIcon, SunMoonIcon, TypeIcon } from "lucide-react";
 import { useMemo } from "react";
 
@@ -46,7 +47,6 @@ import {
   useThemeCustomizerStore,
 } from "~/contexts/theme-context";
 import { fontRegistry } from "~/lib/fonts";
-import { cn } from "~/lib/utils";
 import { toTitleCase } from "~/utils/string";
 
 export function ThemeCustomizer() {

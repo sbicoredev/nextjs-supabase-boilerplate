@@ -10,6 +10,18 @@ import {
 } from "./schemas";
 
 describe("auth schemas", () => {
+  it("signIn accepts passwords that predate today's strength rules", () => {
+    for (const password of ["weak", "a".repeat(64)]) {
+      expect(
+        signInSchema.safeParse({ email: "a@b.co", password }).success,
+        password
+      ).toBe(true);
+    }
+    expect(
+      signInSchema.safeParse({ email: "a@b.co", password: "" }).success
+    ).toBe(false);
+  });
+
   it("signIn requires a valid email and password", () => {
     expect(
       signInSchema.safeParse({ email: "a@b.co", password: "Abcdef12" }).success
@@ -19,14 +31,14 @@ describe("auth schemas", () => {
     ).toBe(false);
   });
 
-  it("signUp needs a 3+ char name and matching passwords", () => {
+  it("signUp needs a name of at least 2 characters and matching passwords", () => {
     const base = {
       email: "a@b.co",
       password: "Abcdef12",
       confirmPassword: "Abcdef12",
     };
     expect(signUpSchema.safeParse({ ...base, name: "Ann" }).success).toBe(true);
-    expect(signUpSchema.safeParse({ ...base, name: "Al" }).success).toBe(false);
+    expect(signUpSchema.safeParse({ ...base, name: "A" }).success).toBe(false);
     expect(
       signUpSchema.safeParse({
         ...base,

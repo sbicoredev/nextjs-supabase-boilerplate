@@ -55,7 +55,7 @@ cosmetic. Always enforce on the server, and let the database refuse as well.
    and the permission rows all derive from it.
 2. Change the check constraint in a **new migration** (drop and re-add
    `profiles_role_check`), and update the `role` enum in
-   `src/features/auth/server/db-schema.ts` so Drizzle stays in step.
+   `src/server/db/tables/profiles.ts` so Drizzle stays in step.
    `private.admin_set_role` accepts any text and relies on the constraint.
 3. Decide what the role may do in SQL (see the next section). A new role has no
    more rights than `user` until a policy or function says otherwise.

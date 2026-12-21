@@ -6,10 +6,22 @@ with a sliding window, backed by Redis so limits hold across instances. Supabase
 Auth has its own per-IP limits too (`auth.rate_limit` in `supabase/config.jsonc`),
 and the app's limits sit in front of them.
 
-All limiters are defined in `src/server/rate-limit/policies.ts`. They're created
-on first use, not at import time. `next build` and the Docker build run with
-`SKIP_ENV_VALIDATION=1`, and in that mode t3-env doesn't apply schema defaults, so
-reading `RATE_LIMIT_*` while a module loads would crash page-data collection.
+Every limit is one row of the `POLICIES` table in
+`src/server/rate-limit/policies.ts` (name, limit, window, fail mode). Code never
+builds a limiter itself: it calls `rateLimitOrThrow(policy, key)` (Server Actions),
+`rateLimitResponse(policy, key)` (proxy and route handlers) or `resetRateLimit`
+from `src/server/rate-limit/enforce.ts`. Those honour `RATE_LIMIT_ENABLED` and the
+policy's fail mode, so no caller repeats either decision. To add a limit, add a
+row and call one of them.
+
+Limiters are created on first use, not at import time. `next build` and the Docker
+build run with `SKIP_ENV_VALIDATION=1`, and in that mode t3-env doesn't apply
+schema defaults, so reading `RATE_LIMIT_*` while a module loads would crash
+page-data collection. That is why `limit` and `window` in the table are functions.
+
+Route handlers use `apiRoute()` (`src/server/api/api-route.ts`), which runs the
+standard sequence for the endpoints the proxy skips: per-IP limit, session lookup,
+per-user limit, handler.
 
 ## Where each limiter applies
 
@@ -37,16 +49,17 @@ flowchart LR
 
 ## Every limiter
 
-| Limiter (Redis prefix)                         | Key                                        | Limit                                                                     | Applied by                                                                |
-| ---------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| General (`@ratelimit/general`)                 | client IP                                  | `RATE_LIMIT_MAX` per `RATE_LIMIT_TTL` s (default 5 per 60 s)              | `src/proxy.ts` for pages and router prefetches; `rateLimitedPublicAction` |
-| Background (`@ratelimit/background`)           | client IP                                  | `BACKGROUND_RATE_LIMIT_MAX` per `RATE_LIMIT_TTL` s (default 100 per 60 s) | `src/proxy.ts` for Server Action calls and browser prefetches             |
-| API (`@ratelimit/api`)                         | `ip:<ip>`, then `user:<id>` once signed in | `API_RATE_LIMIT_MAX` per `RATE_LIMIT_TTL` s (default 120 per 60 s)        | `/api/session` and `/api/avatars/*`, which the proxy doesn't cover        |
-| Auth (`@ratelimit/auth`)                       | client IP                                  | `AUTH_RATE_LIMIT_MAX` per `AUTH_RATE_LIMIT_TTL` s (default 5 per 60 s)    | `authRoutesActionClient`: sign-in, sign-up, codes, password reset         |
-| Per user (`@ratelimit/user/<user id>`)         | action name, within the user's own prefix  | `RATE_LIMIT_MAX` per `RATE_LIMIT_TTL` s (default 5 per 60 s)              | `rateLimitedAuthenticatedAction` and `adminAction`                        |
-| One-time codes, burst (`@ratelimit/otp`)       | email address, lower-cased and trimmed     | 5 per 300 s                                                               | `limitOtpAttempts` (see [below](#one-time-codes))                         |
-| One-time codes, daily (`@ratelimit/otp-daily`) | the same email address                     | 20 per 24 h                                                               | `limitOtpAttempts`                                                        |
-| Password guesses (`@ratelimit/password`)       | user id                                    | 5 per 900 s                                                               | re-authentication in change password and delete account                   |
+| Policy (Redis prefix)                    | Key                                        | Limit                                                                     | Fails                                                   | Applied by                                                                            |
+| ---------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `page` (`@ratelimit/page`)               | client IP                                  | `RATE_LIMIT_MAX` per `RATE_LIMIT_TTL` s (default 60 per 60 s)             | open                                                    | `src/proxy.ts` for pages; `rateLimitedPublicAction` (sign-out)                        |
+| `background` (`@ratelimit/background`)   | client IP                                  | `BACKGROUND_RATE_LIMIT_MAX` per `RATE_LIMIT_TTL` s (default 300 per 60 s) | open                                                    | `src/proxy.ts` for Server Action calls and browser prefetches                         |
+| `api` (`@ratelimit/api`)                 | `ip:<ip>`, then `user:<id>` once signed in | `API_RATE_LIMIT_MAX` per `RATE_LIMIT_TTL` s (default 120 per 60 s)        | closed                                                  | `apiRoute()`: `/api/session`, `/api/sessions`, `/api/notifications`, `/api/avatars/*` |
+| `auth` (`@ratelimit/auth`)               | client IP                                  | `AUTH_RATE_LIMIT_MAX` per `AUTH_RATE_LIMIT_TTL` s (default 5 per 60 s)    | closed                                                  | `authRoutesActionClient`: sign-in, sign-up, codes, password reset                     |
+| `userAction` (`@ratelimit/userAction`)   | `<user id>:<action name>`                  | `USER_ACTION_RATE_LIMIT_MAX` per `RATE_LIMIT_TTL` s (default 30 per 60 s) | closed                                                  | `rateLimitedAuthenticatedAction` and `adminAction`                                    |
+| `password` (`@ratelimit/password`)       | user id                                    | 5 per 900 s                                                               | closed                                                  | `reauthenticate()` in the settings profile service                                    |
+| `otp` (`@ratelimit/otp`)                 | email address, lower-cased and trimmed     | 5 per 300 s                                                               | closed                                                  | `limitOtpAttempts` (see [below](#one-time-codes))                                     |
+| `otpDaily` (`@ratelimit/otpDaily`)       | the same email address                     | 20 per 1 d                                                                | closed                                                  | `limitOtpAttempts`                                                                    |
+| Password guesses (`@ratelimit/password`) | user id                                    | 5 per 900 s                                                               | re-authentication in change password and delete account |
 
 How they combine:
 
@@ -77,10 +90,15 @@ How they combine:
 - **There's no per-account sign-in lockout.** A lockout would let an attacker lock
   victims out. Sign-in is limited per IP, by the auth limiter and by Supabase.
 
-`.env.example` relaxes the general and auth limits to 30 requests per 10 s for
-development. The schema defaults are strict on purpose, so tune them for real
-traffic. The per-user limit reuses `RATE_LIMIT_MAX` and `RATE_LIMIT_TTL`, and 5
-requests a minute per action is too low for an app people actually use.
+The defaults are sized for an ordinary app: a person clicking around stays well
+under them, while a scraper or a script does not. Tune them for your real traffic;
+the per-user, per-action limit has its own variable, `USER_ACTION_RATE_LIMIT_MAX`.
+
+**Fail mode.** If Redis can't be reached, `page` and `background` let the request
+through (a limiter outage must not take the whole site down), while every other
+policy refuses it (credential stuffing and code guessing are worse than a brief
+error). The mode is the `failMode` of the policy row. Limiter errors are reported
+without the key, which can be an email address.
 
 ## One-time codes
 
@@ -149,7 +167,7 @@ cares more about availability.
 
 When a plain HTTP request is limited, the response is 429 with
 `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset` and
-`Retry-After` (`src/server/rate-limit/respond.ts`).
+`Retry-After` (`rateLimitResponse` in `src/server/rate-limit/enforce.ts`).
 
 ## Client IP resolution
 

@@ -51,25 +51,14 @@
         "noNestedTernary": "off",
         "noExcessiveClassesPerFile": "off",
         "useConsistentTypeDefinitions": "off",
-        "useNamedCaptureGroup": "off"
+        "useNamedCaptureGroup": "off",
+        "noProcessEnv": "error"
       },
       "performance": {
-        "noBarrelFile": "warn",
-        "noJsxPropsBind": "warn",
-        "noNamespaceImport": "warn"
-      },
-      "complexity": {
-        "noExcessiveCognitiveComplexity": "warn",
-        "noForEach": "off"
-      },
-      "suspicious": {
-        "noArrayIndexKey": "warn",
-        "noDocumentCookie": "warn",
-        "noLeakedRender": "warn",
-        "noShadow": "warn"
+        "noJsxPropsBind": "off"
       },
       "correctness": {
-        "useExhaustiveDependencies": "warn"
+        "useExhaustiveDependencies": "off"
       },
       "nursery": {
         "useTailwindSortedClasses": {
@@ -78,12 +67,7 @@
         }
       },
       "a11y": {
-        "noLabelWithoutControl": "off",
-        "noNoninteractiveElementInteractions": "warn",
-        "useAriaPropsForRole": "warn",
-        "useFocusableInteractive": "warn",
-        "useKeyWithClickEvents": "warn",
-        "useSemanticElements": "warn"
+        "noLabelWithoutControl": "off"
       }
     }
   },
@@ -115,12 +99,238 @@
   },
   "overrides": [
     {
+      "includes": ["src/shared/components/ui/**"],
+      "linter": {
+        "rules": {
+          "performance": {
+            "noBarrelFile": "off",
+            "noJsxPropsBind": "off",
+            "noNamespaceImport": "off"
+          },
+          "complexity": {
+            "noExcessiveCognitiveComplexity": "off",
+            "noForEach": "off"
+          },
+          "suspicious": {
+            "noArrayIndexKey": "off",
+            "noDocumentCookie": "off",
+            "noLeakedRender": "off",
+            "noShadow": "off"
+          },
+          "correctness": {
+            "useExhaustiveDependencies": "off"
+          },
+          "a11y": {
+            "noLabelWithoutControl": "off",
+            "noNoninteractiveElementInteractions": "off",
+            "useFocusableInteractive": "off",
+            "useKeyWithClickEvents": "off",
+            "useSemanticElements": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["e2e/**", "scripts/**"],
       "linter": {
         "rules": {
           "performance": {
             "useTopLevelRegex": "off",
             "noAwaitInLoops": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/shared/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "~/server/supabase/admin-client": "The admin client bypasses RLS. Only the audited *-service files may import it (see biome.json overrides)."
+                },
+                "patterns": [
+                  {
+                    "group": [
+                      "~/features/**",
+                      "~/widgets/**",
+                      "~/server/**",
+                      "~/app/**"
+                    ],
+                    "message": "shared/ is the bottom layer: it must not import server/, features/, widgets/ or app/."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/server/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "~/server/supabase/admin-client": "The admin client bypasses RLS. Only the audited *-service files may import it (see biome.json overrides)."
+                },
+                "patterns": [
+                  {
+                    "group": ["~/features/**", "~/widgets/**", "~/app/**"],
+                    "message": "server/ sits below features/: it must not import features/, widgets/ or app/."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/features/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "~/server/supabase/admin-client": "The admin client bypasses RLS. Only the audited *-service files may import it (see biome.json overrides)."
+                },
+                "patterns": [
+                  {
+                    "group": ["~/widgets/**", "~/app/**"],
+                    "message": "features/ must not import widgets/ or app/."
+                  },
+                  {
+                    "group": ["~/features/*/**"],
+                    "message": "Import another feature only through its public index (~/features/<name>); server code goes through ~/server."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/widgets/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "~/server/supabase/admin-client": "The admin client bypasses RLS. Only the audited *-service files may import it (see biome.json overrides)."
+                },
+                "patterns": [
+                  {
+                    "group": ["~/app/**"],
+                    "message": "widgets/ must not import app/."
+                  },
+                  {
+                    "group": ["~/features/*/**"],
+                    "message": "Import another feature only through its public index (~/features/<name>); server code goes through ~/server."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/features/admin/server/admin-service.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {},
+                "patterns": [
+                  {
+                    "group": ["~/widgets/**", "~/app/**"],
+                    "message": "features/ must not import widgets/ or app/."
+                  },
+                  {
+                    "group": ["~/features/*/**"],
+                    "message": "Import another feature only through its public index (~/features/<name>); server code goes through ~/server."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/features/settings/server/profile-service.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {},
+                "patterns": [
+                  {
+                    "group": ["~/widgets/**", "~/app/**"],
+                    "message": "features/ must not import widgets/ or app/."
+                  },
+                  {
+                    "group": ["~/features/*/**"],
+                    "message": "Import another feature only through its public index (~/features/<name>); server code goes through ~/server."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/server/storage/avatars.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {},
+                "patterns": [
+                  {
+                    "group": ["~/features/**", "~/widgets/**", "~/app/**"],
+                    "message": "server/ sits below features/: it must not import features/, widgets/ or app/."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/shared/env/**",
+        "scripts/**",
+        "e2e/**",
+        "*.config.*",
+        "vitest.*",
+        "src/**/*.test.ts",
+        "src/**/*.test.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noProcessEnv": "off"
           }
         }
       }

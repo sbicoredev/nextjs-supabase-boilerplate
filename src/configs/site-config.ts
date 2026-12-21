@@ -3,26 +3,47 @@ import { clientEnv } from "~/env/client";
 const currentYear = new Date().getFullYear().toString();
 const websiteLaunchYear = "2026";
 
-export const siteConfig = {
-  name: clientEnv.NEXT_PUBLIC_APP_NAME ?? "Acme",
+type SiteConfig = {
+  name: string;
+  url: string;
+  locale: string;
+  language: string;
+  description: string;
+  copywriteYears: string;
+  /** Who the footer and metadata credit. Defaults to the app name. */
+  owner: { name: string; url?: string };
+  /** Social and contact links. A link left out is simply not rendered. */
+  links: { github?: string; x?: string; linkedin?: string; email?: string };
+  /** `twitter:site` and `twitter:creator`, without the "@". Omitted when empty. */
+  xHandle?: string;
+  /** Source repository. Adds the "Star on GitHub" and "Explore Documentation" buttons. */
+  repoUrl?: string;
+  /** Your Terms and Privacy pages. The sign-in notice only appears when one is set. */
+  legal: { termsUrl?: string; privacyUrl?: string };
+  /** Links in the public footer. Empty by default, so nothing points nowhere. */
+  footerLinks: { title: string; href: string }[];
+};
+
+/**
+ * The only place that holds who "you" are. The defaults are deliberately
+ * neutral: a fresh fork shows no personal links, no placeholder pages and no
+ * borrowed identity. Fill in what applies, or run `pnpm init:project`.
+ * (The app name, URL and Supabase settings come from environment variables.)
+ */
+const name = clientEnv.NEXT_PUBLIC_APP_NAME ?? "Acme";
+
+export const siteConfig: SiteConfig = {
+  name,
   url: clientEnv.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
   locale: "en-US",
   language: "en-us",
-  description: "A simple Next.js boilerplate",
+  description: "A production-ready Next.js and Supabase starter",
   copywriteYears:
     currentYear === websiteLaunchYear
       ? currentYear
       : `${websiteLaunchYear}-${currentYear}`,
-  author: {
-    name: "Sajid",
-    github: "https://github.com/sbicoredev",
-    gmail: "sbicoredev@gmail.com",
-    linkedin: "https://linkedin.com/in/sbicoredev",
-    x: "https://x.com/sbicoredev",
-  },
-  socialAccount: {
-    linkedin: "your-website-linkedin-username",
-    x: "your-website-x-username",
-  },
-  githubRepo: "https://github.com/sbicoredev/nextjs-boilerplate",
-} as const;
+  owner: { name },
+  links: {},
+  legal: {},
+  footerLinks: [],
+};
