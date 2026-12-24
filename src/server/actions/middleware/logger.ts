@@ -2,8 +2,10 @@ import { createMiddleware } from "next-safe-action";
 
 /**
  * Logs one structured line per Server Action: name, duration and whether it
- * produced a server error. Inputs and results are deliberately NOT logged,
- * since they contain passwords, OTP codes and email addresses.
+ * completed. A `redirect()` counts as completed: next-safe-action reports it as
+ * unsuccessful because it is a thrown navigation. Inputs and results are
+ * deliberately NOT logged, since they contain passwords, OTP codes and email
+ * addresses.
  */
 export const loggerMiddleware = createMiddleware().define(
   async ({ next, metadata }) => {
@@ -15,7 +17,7 @@ export const loggerMiddleware = createMiddleware().define(
         scope: "action",
         action: metadata?.actionName,
         durationMs: Date.now() - start,
-        ok: result.success,
+        ok: result.success || result.navigationKind === "redirect",
       })
     );
     return result;

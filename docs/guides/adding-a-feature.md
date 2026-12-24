@@ -215,6 +215,13 @@ Put components in `components/` and export only client-safe symbols from
 `index.ts`. Keep `server/` modules out of that barrel, and import them directly
 (`~/features/bookmark/server/bookmark-service`) from server code.
 
+Add a `moduleBoundaries` entry for the feature to `.rev-dep.config.jsonc` (copy
+`feature-theme` and change the name). `pnpm test` fails until you do, and
+`pnpm deps:check` checks the rules.
+
+Each new Server Action also goes into a list in
+`src/features/action-authorization.test.ts`, which fails until it is classified.
+
 ## 9. Add the page and navigation
 
 ```tsx
@@ -255,6 +262,8 @@ See [Testing](testing.md).
 - [ ] No `userId` in any input schema; ownership comes from `ctx.claims`
 - [ ] Each action has `metadata({ actionName })` and the correct client
 - [ ] Barrel exports nothing server-only
+- [ ] Boundary added to `.rev-dep.config.jsonc`, `pnpm deps:check` passes
+- [ ] Actions classified in `action-authorization.test.ts`
 - [ ] Page calls `requireSession()` / `requireAdmin()`, nav entry added
 - [ ] New environment variables added to the env schema, `.env.example` and the
       [reference](../reference/environment-variables.md)

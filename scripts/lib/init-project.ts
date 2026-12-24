@@ -5,7 +5,7 @@
  */
 
 export const TEMPLATE_SLUG = "nextjs-supabase-boilerplate";
-export const TEMPLATE_BRAND = "Acme";
+const TEMPLATE_BRAND = "Acme";
 
 export type InitOptions = {
   /** npm package / Docker image / compose prefix, e.g. "my-app". */

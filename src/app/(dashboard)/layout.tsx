@@ -1,6 +1,6 @@
 import { RootDocument } from "~/components/root-document";
 import { ThemeCustomizerContext } from "~/contexts/theme-context";
-import { getThemePreference } from "~/features/theme";
+import { getThemePreference } from "~/features/theme/utils";
 import { fontRegistry } from "~/lib/fonts";
 
 const SYSTEM_THEME_SCRIPT =

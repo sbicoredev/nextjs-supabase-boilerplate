@@ -66,7 +66,7 @@ Biome also formats Markdown, so after writing or editing documentation, run
 ## Before opening a pull request
 
 ```bash
-pnpm typecheck && pnpm lint && pnpm test
+pnpm typecheck && pnpm lint && pnpm deps:check && pnpm test
 pnpm db:test         # when you touched supabase/ (needs the stack running)
 pnpm build && pnpm test:e2e   # when you touched auth, routing, the proxy or headers
 ```
@@ -77,7 +77,7 @@ build, a Docker image scan and a dependency audit. See [CI/CD](../operations/ci-
 
 ### Checklist (from the PR template)
 
-- [ ] `pnpm typecheck`, `pnpm lint` and `pnpm test` pass (and `pnpm db:test` if
+- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm deps:check` and `pnpm test` pass (and `pnpm db:test` if
       you touched `supabase/`)
 - [ ] New or changed behaviour has tests (unit, or e2e for user flows)
 - [ ] New environment variables are in `src/shared/env/*`, `.env.example`, the

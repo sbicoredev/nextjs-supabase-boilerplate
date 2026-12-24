@@ -9,7 +9,7 @@ import { serverEnv } from "~/env/server";
  * invisible to page scripts, and an email address never sits readable in
  * document.cookie.
  */
-export const FLOW_COOKIE_MAX_AGE_SECONDS = 24 * 60 * 60;
+const FLOW_COOKIE_MAX_AGE_SECONDS = 24 * 60 * 60;
 
 export const flowCookieOptions = {
   httpOnly: true,

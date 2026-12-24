@@ -2,7 +2,7 @@
 
 import { useAppForm } from "~/components/form/use-app-form";
 import { FieldGroup } from "~/components/ui/field";
-import { applyActionResult } from "~/utils/form";
+import { applyActionResult, submitForm } from "~/utils/form";
 
 import { useChangePassword } from "../../hooks/use-change-password";
 import { updatePasswordSchema } from "../../schemas/profile-schema";
@@ -23,14 +23,7 @@ export const PasswordUpdateForm = () => {
   });
 
   return (
-    <form
-      method="post"
-      onSubmit={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        form.handleSubmit();
-      }}
-    >
+    <form method="post" onSubmit={submitForm(form)}>
       <FieldGroup>
         <form.AppForm>
           <form.FormError />

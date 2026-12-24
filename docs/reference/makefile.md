@@ -57,6 +57,7 @@ put the same password in `DATABASE_URL`), `make db-seed` and `make dev`.
 | `test`       | `pnpm test`          |
 | `test-watch` | `pnpm test:watch`    |
 | `coverage`   | `pnpm test:coverage` |
+| `deps-check` | `pnpm deps:check`    |
 
 ### Supabase and database
 

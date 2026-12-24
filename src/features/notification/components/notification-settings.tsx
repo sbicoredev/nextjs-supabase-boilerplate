@@ -1,10 +1,9 @@
 "use client";
 
 import { useForm } from "@tanstack/react-form";
-import { AlertTriangleIcon } from "lucide-react";
 
 import { ButtonSpinner } from "~/components/button-spinner";
-import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
+import { FormErrorAlert } from "~/components/form-error-alert";
 import {
   Field,
   FieldContent,
@@ -22,7 +21,7 @@ import type {
   NotificationChannel,
   NotificationPreferences,
 } from "~/domain/notification";
-import { applyActionResult } from "~/utils/form";
+import { applyActionResult, isFieldInvalid, submitForm } from "~/utils/form";
 
 import { useUpdateNotificationPreferences } from "../hooks/use-update-notification-preferences";
 import { updatePreferencesSchema } from "../schemas";
@@ -82,32 +81,17 @@ export const NotificationSettings = ({ defaultValues }: Props) => {
         </p>
       </div>
       <Separator />
-      <form
-        className="space-y-8"
-        method="post"
-        onSubmit={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          form.handleSubmit();
-        }}
-      >
+      <form className="space-y-8" method="post" onSubmit={submitForm(form)}>
         <FieldGroup>
           <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
             {(errors) =>
-              errors ? (
-                <Alert className="border border-red-500/20 bg-red-500/10">
-                  <AlertTriangleIcon />
-                  <AlertTitle>Request Error</AlertTitle>
-                  <AlertDescription>{errors.toString()}</AlertDescription>
-                </Alert>
-              ) : null
+              errors ? <FormErrorAlert message={errors.toString()} /> : null
             }
           </form.Subscribe>
 
           <form.Field name="type">
             {(field) => {
-              const isInvalid =
-                field.state.meta.isTouched && !field.state.meta.isValid;
+              const isInvalid = isFieldInvalid(field);
               return (
                 <FieldSet className="w-full max-w-xs">
                   <FieldLegend variant="label">Notify me about…</FieldLegend>

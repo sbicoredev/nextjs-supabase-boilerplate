@@ -1,0 +1,178 @@
+// Architecture and unused-code checks: `pnpm deps:check`.
+// Layering: app -> widgets -> features -> server -> shared.
+// See docs/architecture/dependency-rules.md.
+{
+  "$schema": "https://github.com/jayu/rev-dep/blob/master/config-schema/2.2.schema.json?raw=true",
+  "configVersion": "2.2",
+  "workspaces": [
+    {
+      "path": ".",
+      "prodEntryPoints": [
+        "src/app/**/{page,layout,route,loading,error,not-found,global-error,global-not-found}.{ts,tsx}",
+        "src/app/{manifest,robots,sitemap}.ts",
+        "src/proxy.ts",
+        "src/instrumentation.ts",
+        "next.config.ts"
+      ],
+      "devEntryPoints": [
+        "**/*.test.{ts,tsx}",
+        "e2e/**/*.spec.ts",
+        "scripts/*.ts",
+        "*.config.{ts,mts,mjs}",
+        "vitest.setup.ts",
+        "vitest.server-only.ts",
+        "types.d.ts"
+      ],
+      "ignoreEntryPoints": ["src/shared/components/ui/**/*"],
+      "moduleBoundaries": [
+        {
+          "name": "shared-is-the-lowest-layer",
+          "pattern": "src/shared/**/*",
+          "deny": [
+            "src/app/**/*",
+            "src/widgets/**/*",
+            "src/features/**/*",
+            "src/server/**/*",
+            "src/configs/**/*",
+            "src/proxy.ts",
+            "src/instrumentation.ts"
+          ],
+          "denyIgnore": ["src/configs/site-config.ts"]
+        },
+        {
+          "name": "server-sits-below-features",
+          "pattern": "{src/server/**/*,src/proxy.ts,src/instrumentation.ts}",
+          "deny": ["src/app/**/*", "src/widgets/**/*", "src/features/**/*"]
+        },
+        {
+          "name": "widgets-use-public-feature-apis",
+          "pattern": "src/widgets/**/*",
+          "deny": ["src/app/**/*", "src/features/**/*"],
+          "denyIgnore": ["src/features/*/index.ts"]
+        },
+        {
+          "name": "feature-admin",
+          "pattern": "src/features/admin/**/*",
+          "deny": ["src/app/**/*", "src/widgets/**/*", "src/features/**/*"],
+          "denyIgnore": ["src/features/admin/**/*", "src/features/*/index.ts"]
+        },
+        {
+          "name": "feature-auth",
+          "pattern": "src/features/auth/**/*",
+          "deny": ["src/app/**/*", "src/widgets/**/*", "src/features/**/*"],
+          "denyIgnore": ["src/features/auth/**/*", "src/features/*/index.ts"]
+        },
+        {
+          "name": "feature-notification",
+          "pattern": "src/features/notification/**/*",
+          "deny": ["src/app/**/*", "src/widgets/**/*", "src/features/**/*"],
+          "denyIgnore": [
+            "src/features/notification/**/*",
+            "src/features/*/index.ts"
+          ]
+        },
+        {
+          "name": "feature-settings",
+          "pattern": "src/features/settings/**/*",
+          "deny": ["src/app/**/*", "src/widgets/**/*", "src/features/**/*"],
+          "denyIgnore": [
+            "src/features/settings/**/*",
+            "src/features/*/index.ts"
+          ]
+        },
+        {
+          "name": "feature-theme",
+          "pattern": "src/features/theme/**/*",
+          "deny": ["src/app/**/*", "src/widgets/**/*", "src/features/**/*"],
+          "denyIgnore": ["src/features/theme/**/*", "src/features/*/index.ts"]
+        },
+        {
+          "name": "configs-import-shared-values-only",
+          "pattern": "src/configs/**/*",
+          "allow": [
+            "src/configs/**/*",
+            "src/shared/env/**/*",
+            "src/shared/constants/**/*",
+            "src/shared/domain/**/*"
+          ]
+        }
+      ],
+      "restrictedDirectImportersDetection": [
+        {
+          "enabled": true,
+          "files": ["src/server/supabase/admin-client.ts"],
+          "allowImporters": [
+            "src/features/admin/server/admin-service.ts",
+            "src/features/settings/server/profile-service.ts",
+            "src/server/storage/avatars.ts",
+            "**/*.test.{ts,tsx}"
+          ]
+        },
+        {
+          "enabled": true,
+          "files": ["src/app/**/*"],
+          "allowImporters": ["src/app/**/*", "**/*.test.{ts,tsx}"]
+        }
+      ],
+      "restrictedImportsDetection": {
+        "enabled": true,
+        "entryPoints": ["src/features/*/index.ts"],
+        "graphExclude": ["src/features/*/actions/**/*"],
+        "denyFiles": [
+          "src/server/**/*",
+          "src/features/*/server/**/*",
+          "src/shared/env/server.ts"
+        ],
+        "denyModules": ["server-only", "next/headers", "pg"],
+        "ignoreTypeImports": true
+      },
+      "circularImportsDetection": {
+        "enabled": true,
+        "ignoreTypeImports": true
+      },
+      "orphanFilesDetection": {
+        "enabled": true
+      },
+      // Documented building blocks for new features, not used by the app yet.
+      "unusedExportsDetection": {
+        "enabled": true,
+        "ignoreTypeExports": true,
+        "ignore": {
+          "src/server/actions/client.ts": [
+            "publicAction",
+            "authenticatedAction"
+          ],
+          "src/server/auth/guards.ts": "requireUser"
+        }
+      },
+      "unusedNodeModulesDetection": {
+        "enabled": true,
+        "filesWithModules": [
+          "src/styles/globals.css",
+          "src/styles/fonts.css",
+          "postcss.config.mjs"
+        ],
+        "pkgJsonFieldsWithBinaries": ["scripts", "lint-staged"],
+        "filesWithBinaries": [".husky/pre-commit"],
+        "excludeModules": [
+          "@biomejs/biome",
+          "@types/*",
+          "@testing-library/dom",
+          "@vitest/coverage-v8",
+          "jsdom",
+          "react-dom"
+        ]
+      },
+      "missingNodeModulesDetection": {
+        "enabled": true
+      },
+      "unresolvedImportsDetection": {
+        "enabled": true
+      },
+      "devDepsUsageOnProdDetection": {
+        "enabled": true,
+        "ignoreTypeImports": true
+      }
+    }
+  ]
+}

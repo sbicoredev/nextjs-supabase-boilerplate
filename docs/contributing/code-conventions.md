@@ -25,6 +25,9 @@ enforce most of them, and code review covers the rest.
   `biome-ignore` comment explaining that. Don't add barrels elsewhere.
 - **Prefer deep imports for server code**: `~/features/x/server/x-service`.
 - **Use path aliases** instead of long relative paths across folders.
+- **Forms use the shared field components.** See [Forms](../guides/forms.md).
+- **`pnpm deps:check` enforces the layers.** See
+  [Dependency rules](../architecture/dependency-rules.md).
 
 ## Server code
 

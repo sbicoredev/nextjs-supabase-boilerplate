@@ -1,9 +1,7 @@
 "use client";
 
-import { AlertTriangleIcon } from "lucide-react";
-
 import { ButtonSpinner } from "~/components/button-spinner";
-import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
+import { FormErrorAlert } from "~/components/form-error-alert";
 import {
   Field,
   FieldDescription,
@@ -17,6 +15,7 @@ import {
   InputOTPSlot,
 } from "~/components/ui/input-otp";
 import { OTP_LENGTH } from "~/constants/limits";
+import { isFieldInvalid } from "~/utils/form";
 
 import { useFieldContext, useFormContext } from "./form-context";
 
@@ -50,7 +49,7 @@ export function TextField({
   labelAction,
 }: TextFieldProps) {
   const field = useFieldContext<string>();
-  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+  const isInvalid = isFieldInvalid(field);
   const inputId = id ?? field.name;
   const labelElement = <FieldLabel htmlFor={inputId}>{label}</FieldLabel>;
 
@@ -96,7 +95,7 @@ export function OtpField({
   layout?: "spread" | "compact";
 }) {
   const field = useFieldContext<string>();
-  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
+  const isInvalid = isFieldInvalid(field);
   const slots = Array.from({ length: OTP_LENGTH }, (_, index) => index);
 
   return (
@@ -165,11 +164,7 @@ export function FormError() {
     <form.Subscribe selector={(s) => s.errorMap.onSubmit}>
       {(error) =>
         typeof error === "string" && error ? (
-          <Alert className="border border-red-500/20 bg-red-500/10">
-            <AlertTriangleIcon />
-            <AlertTitle>Request Error</AlertTitle>
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
+          <FormErrorAlert message={error} />
         ) : null
       }
     </form.Subscribe>

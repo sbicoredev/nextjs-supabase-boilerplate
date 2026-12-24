@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 
 import { ButtonSpinner } from "~/components/button-spinner";
+import { ForgotPasswordLink } from "~/components/forgot-password-link";
 import { useAppForm } from "~/components/form/use-app-form";
 import { Button } from "~/components/ui/button";
 import {
@@ -16,8 +16,7 @@ import {
   DialogTrigger,
 } from "~/components/ui/dialog";
 import { FieldGroup } from "~/components/ui/field";
-import { AUTH_ROUTES } from "~/constants/auth";
-import { applyActionResult } from "~/utils/form";
+import { applyActionResult, submitForm } from "~/utils/form";
 
 import { useDeleteAccount } from "../../hooks/use-delete-account";
 import { deleteAccountSchema } from "../../schemas/profile-schema";
@@ -59,14 +58,7 @@ export const DeleteAccountDialog = () => {
           would like to permanently delete your account. If you signed up with
           Google or GitHub and never set a password, leave it blank.
         </DialogDescription>
-        <form
-          method="post"
-          onSubmit={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            form.handleSubmit();
-          }}
-        >
+        <form method="post" onSubmit={submitForm(form)}>
           <FieldGroup>
             <form.AppForm>
               <form.FormError />
@@ -77,17 +69,7 @@ export const DeleteAccountDialog = () => {
                 <field.TextField
                   autoComplete="current-password"
                   label="Password"
-                  labelAction={
-                    <Button
-                      className="ms-auto h-4 p-0"
-                      nativeButton={false}
-                      render={<Link href={AUTH_ROUTES.forgotPassword} />}
-                      type="button"
-                      variant="link"
-                    >
-                      Forgot your password?
-                    </Button>
-                  }
+                  labelAction={<ForgotPasswordLink />}
                   required={false}
                   type="password"
                 />

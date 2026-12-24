@@ -1,5 +1,5 @@
 /** How recently an account without a password must have signed in to delete. */
-export const FRESH_SIGN_IN_SECONDS = 24 * 60 * 60;
+const FRESH_SIGN_IN_SECONDS = 24 * 60 * 60;
 
 /**
  * Whether the token proves a sign-in within `maxAgeSeconds`. Fails CLOSED: no

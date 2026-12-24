@@ -118,6 +118,7 @@ checklist.
 | `pnpm dev` / `build` / `start`            | Next.js dev server, production build, run the standalone build                                     |
 | `pnpm typecheck` / `lint` / `lint:fix`    | TypeScript, Biome (Ultracite)                                                                      |
 | `pnpm test`                               | Unit tests (Vitest)                                                                                |
+| `pnpm deps:check`                         | Layering, cycles and unused code (rev-dep)                                                         |
 | `pnpm test:e2e`                           | Playwright; needs the stack, a build and `.env`                                                    |
 | `pnpm db:test`                            | pgTAP database tests (`supabase test db`)                                                          |
 | `pnpm supabase:start` / `stop` / `status` | Local Supabase stack                                                                               |
@@ -234,7 +235,7 @@ production checklist, and [SECURITY.md](SECURITY.md) for how to report a problem
 ## CI/CD
 
 GitHub Actions ([`ci.yaml`](.github/workflows/ci.yaml)) runs typecheck, lint and
-unit tests; a build; database tests and Playwright against the Supabase CLI
+dependency rules and unit tests; a build; database tests and Playwright against the Supabase CLI
 stack; and a Trivy-scanned Docker image that is published to GHCR from `main` and
 tags. A dependency audit runs alongside. See [CI/CD](docs/operations/ci-cd.md).
 

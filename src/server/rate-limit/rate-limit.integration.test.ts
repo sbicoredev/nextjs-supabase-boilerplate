@@ -45,7 +45,6 @@ async function times<T>(
 ): Promise<T[]> {
   const results: T[] = [];
   for (let index = 0; index < count; index += 1) {
-    // biome-ignore lint/performance/noAwaitInLoops: the requests must be sequential for the count to mean anything.
     results.push(await fn(index));
   }
   return results;

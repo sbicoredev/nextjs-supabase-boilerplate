@@ -4,8 +4,8 @@ import { cn } from "cn";
 import Link from "next/link";
 import type * as React from "react";
 
+import { ForgotPasswordLink } from "~/components/forgot-password-link";
 import { useAppForm } from "~/components/form/use-app-form";
-import { Button } from "~/components/ui/button";
 import { Card, CardContent } from "~/components/ui/card";
 import {
   FieldDescription,
@@ -73,17 +73,7 @@ export const SignInForm = ({
                   <field.TextField
                     autoComplete="current-password"
                     label="Password"
-                    labelAction={
-                      <Button
-                        className="ms-auto h-4 p-0"
-                        nativeButton={false}
-                        render={<Link href={AUTH_ROUTES.forgotPassword} />}
-                        type="button"
-                        variant="link"
-                      >
-                        Forgot your password?
-                      </Button>
-                    }
+                    labelAction={<ForgotPasswordLink />}
                     placeholder="Enter your password"
                     type="password"
                   />

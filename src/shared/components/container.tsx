@@ -49,4 +49,4 @@ const Container = ({
   });
 };
 
-export { Container, containerVariants };
+export { Container };

@@ -11,11 +11,8 @@ import { UserAvatar } from "~/components/user-avatar";
 import { AuthContext } from "~/contexts/auth-context";
 import { NotificationTrigger } from "~/features/notification";
 import { getNotificationSummary } from "~/features/notification/server/notification-service";
-import {
-  CustomizerTrigger,
-  getThemePreference,
-  ThemeCustomizer,
-} from "~/features/theme";
+import { CustomizerTrigger, ThemeCustomizer } from "~/features/theme";
+import { getThemePreference } from "~/features/theme/utils";
 import { requireSession } from "~/server/auth/guards";
 import { DashboardSidebar } from "~/widgets/dashboard-sidebar";
 import { UserMenu } from "~/widgets/dashboard-sidebar/user-menu";

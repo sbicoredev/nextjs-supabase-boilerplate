@@ -22,7 +22,8 @@ export const passwordValidator = z
 export const confirmPasswordSchema = z
   .object({
     password: passwordValidator,
-    confirmPassword: passwordValidator,
+    // Only has to match, so a weak password is reported once, on `password`.
+    confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords don't match",

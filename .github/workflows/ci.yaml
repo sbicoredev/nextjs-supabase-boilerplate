@@ -30,7 +30,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup pnpm ${{ env.PNPM_VERSION }}
         uses: pnpm/action-setup@8912a9102ac27614460f54aedde9e1e7f9aec20d # v6.0.5
@@ -38,7 +38,7 @@ jobs:
           version: ${{ env.PNPM_VERSION }}
 
       - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
@@ -52,8 +52,16 @@ jobs:
       - name: Lint check
         run: pnpm run lint
 
-      - name: Unit Tests
-        run: pnpm run test
+      # Layering, public feature APIs, cycles and unused code (.rev-dep.config.jsonc).
+      - name: Dependency rules
+        run: pnpm run deps:check
+        env:
+          # rev-dep sends an anonymous usage event per run unless this is set.
+          REV_DEP_TELEMETRY_OFF: "true"
+
+      # Fails when coverage drops below the thresholds in vitest.config.mts.
+      - name: Unit tests with coverage
+        run: pnpm run test:coverage
 
   build:
     name: Build
@@ -61,7 +69,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup pnpm ${{ env.PNPM_VERSION }}
         uses: pnpm/action-setup@8912a9102ac27614460f54aedde9e1e7f9aec20d # v6.0.5
@@ -69,13 +77,13 @@ jobs:
           version: ${{ env.PNPM_VERSION }}
 
       - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
 
       - name: Cache Next.js build
-        uses: actions/cache@v5
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: .next/cache
           key: ${{ runner.os }}-nextjs-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('src/**', 'public/**', 'next.config.ts') }}
@@ -106,7 +114,7 @@ jobs:
       RATE_LIMIT_ENABLED: "false"
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup pnpm ${{ env.PNPM_VERSION }}
         uses: pnpm/action-setup@8912a9102ac27614460f54aedde9e1e7f9aec20d # v6.0.5
@@ -114,7 +122,7 @@ jobs:
           version: ${{ env.PNPM_VERSION }}
 
       - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
@@ -171,7 +179,7 @@ jobs:
           set -euo pipefail
           TEST_DATABASE_URL="$(grep '^DATABASE_URL=' .env | cut -d= -f2-)"
           export TEST_DATABASE_URL
-          pnpm exec vitest run src/server/db/db.integration.test.ts src/server/rate-limit/rate-limit.integration.test.ts
+          pnpm test:integration
 
       - name: Build (with real env validation)
         run: pnpm build
@@ -191,7 +199,7 @@ jobs:
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report
           path: playwright-report/
@@ -219,18 +227,18 @@ jobs:
       SCAN_TAG: local/nextjs-supabase-boilerplate-${{ matrix.image }}:scan
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       # Same build args as docker-publish, so the layers come from the cache.
       # NEXT_PUBLIC_* are baked into the client bundle at build time: set the
       # repository variables of the same name for a real deployment URL.
       - name: Build ${{ matrix.image }} image
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           target: ${{ matrix.target }}
@@ -271,7 +279,7 @@ jobs:
         # fail the build, the log table below still shows every finding.
         if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         continue-on-error: true
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: trivy-${{ matrix.image }}.sarif
           category: trivy-${{ matrix.image }}
@@ -290,13 +298,13 @@ jobs:
           exit-code: "1"
 
   # Pushes the app image to GitHub Container Registry (GitHub Packages), only
-  # after the scan passed and only for pushes to main or a v*.*.* tag. Pull
-  # requests never publish.
+  # after the scan, the database and e2e tests and the audit passed, and only
+  # for pushes to main or a v*.*.* tag. Pull requests never publish.
   docker-publish:
     name: Publish ${{ matrix.image }} image to GHCR
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    needs: [ docker-scan ]
+    needs: [ docker-scan, database-and-e2e, audit ]
     if: ${{ github.event_name == 'push' }}
     permissions:
       contents: read
@@ -310,15 +318,15 @@ jobs:
             suffix: ""
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Log in to GHCR
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -329,7 +337,7 @@ jobs:
       # (the image name is lower-cased by the action)
       - name: Image tags and labels
         id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ghcr.io/${{ github.repository }}${{ matrix.suffix }}
           tags: |
@@ -340,7 +348,7 @@ jobs:
 
       # Same inputs as the scanned build, so this is served from the cache.
       - name: Build and push ${{ matrix.image }} image
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           target: ${{ matrix.target }}
@@ -358,7 +366,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup pnpm ${{ env.PNPM_VERSION }}
         uses: pnpm/action-setup@8912a9102ac27614460f54aedde9e1e7f9aec20d # v6.0.5
@@ -366,7 +374,7 @@ jobs:
           version: ${{ env.PNPM_VERSION }}
 
       - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: ${{ env.NODE_VERSION }}
 

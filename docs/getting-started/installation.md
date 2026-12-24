@@ -58,7 +58,7 @@ other project it refuses to run unless `SEED_ADMIN_PASSWORD` is set (and
 ## Checks
 
 ```bash
-pnpm typecheck && pnpm lint && pnpm test
+pnpm typecheck && pnpm lint && pnpm deps:check && pnpm test
 pnpm db:test             # pgTAP, needs the stack
 pnpm build && pnpm test:e2e
 ```

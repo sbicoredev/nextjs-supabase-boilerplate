@@ -21,8 +21,9 @@ pnpm test:e2e          # Playwright
 Configuration is in `vitest.config.mts`.
 
 - The environment is `jsdom` with globals enabled. The setup file
-  `vitest.setup.ts` registers the `@testing-library/jest-dom` matchers and runs
-  Testing Library `cleanup` after each test.
+  `vitest.setup.ts` registers the `@testing-library/jest-dom` matchers, runs
+  Testing Library `cleanup` after each test, and stubs `useRouter` and
+  `document.elementFromPoint`, which jsdom can't provide.
 - Test files sit next to the code: `*.test.ts` or `*.test.tsx`.
 - Path aliases mirror `tsconfig.json`. **If you add an alias to one, add it to the
   other.** Vitest doesn't read tsconfig paths.
@@ -36,6 +37,8 @@ Configuration is in `vitest.config.mts`.
 - Coverage includes `src/**/*.{ts,tsx}` and excludes type declarations, the shadcn
   primitives (`src/shared/components/ui`), `src/shared/env`, `src/proxy.ts` and
   `src/instrumentation.ts`.
+- `pnpm test:coverage` (what CI runs) fails below `coverage.thresholds`. Raise the
+  thresholds as you add tests.
 
 ### What is tested today
 
@@ -50,6 +53,11 @@ Configuration is in `vitest.config.mts`.
 | Open-redirect defence  | `src/shared/utils/safe-redirect.test.ts`                                                                                                                                             |
 | Utilities              | `debounce`, `throttle`, `string` tests                                                                                                                                               |
 | Metadata routes        | `src/app/metadata-routes.test.ts` (sitemap, robots, manifest)                                                                                                                        |
+| Authorization          | `src/features/action-authorization.test.ts` (every Server Action against anonymous and non-admin callers)                                                                            |
+| Forms                  | sign-in, sign-up, verify-email, password and email-change `*.test.tsx`                                                                                                               |
+| Mutation feedback      | `src/features/settings/hooks/mutation-feedback.test.tsx` (no success toast on failure)                                                                                               |
+| Action logging         | `src/server/actions/middleware/logger.test.ts`                                                                                                                                       |
+| Repository rules       | `scripts/dependency-rules.test.ts`, `scripts/husky-branch-regex.test.ts`                                                                                                             |
 
 ### Patterns
 
@@ -71,7 +79,13 @@ const { checkRateLimit } = await import("./check");
 have no Next.js or environment imports, precisely so they can be tested without
 mocks. Prefer extracting logic into pure functions.
 
-**What unit tests don't cover.** Server Actions, services and repositories need a
+**Authorization.** The action test mocks the services and checks that none is
+called for the wrong caller. It checks the TypeScript layer only; pgTAP proves
+that the database refuses too.
+
+**Forms.** See [Forms](forms.md#testing-a-form).
+
+**What unit tests don't cover.** Services and repositories need a
 database, and the proxy and the limiters themselves need Redis. Cover database
 behaviour with pgTAP and user flows with Playwright.
 
@@ -120,7 +134,7 @@ export TEST_DATABASE_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:54322/po
 export TEST_DATABASE_URL=postgresql://app_server:<password>@127.0.0.1:54322/postgres   # after pnpm db:app-password
 export TEST_UPSTASH_REST_URL=http://127.0.0.1:8079
 export TEST_UPSTASH_REST_TOKEN=local-dev-token-not-for-production
-pnpm exec vitest run src/server/db/db.integration.test.ts src/server/rate-limit/rate-limit.integration.test.ts
+pnpm test:integration   # every *.integration.test.ts file
 ```
 
 The database test creates three users `*@integration.test` and removes them again.
@@ -182,14 +196,15 @@ confirmed users directly (`createUser`), waits for hydration (`open`) and signs 
 
 ## Continuous integration
 
-CI runs typecheck, lint and unit tests in `quality`. Then `database-and-e2e` starts
+CI runs typecheck, lint, the dependency rules and unit tests with coverage in
+`quality`. Then `database-and-e2e` starts
 the Supabase CLI stack and runs pgTAP and the whole Playwright suite. See
 [CI/CD](../operations/ci-cd.md).
 
 ## Before you push
 
 ```bash
-pnpm typecheck && pnpm lint && pnpm test
+pnpm typecheck && pnpm lint && pnpm deps:check && pnpm test
 pnpm db:test         # when you touched supabase/
 ```
 

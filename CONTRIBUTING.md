@@ -26,7 +26,7 @@ hyphens, for example `feature/user-avatars`. `main` is also allowed.
 ## Before you open a PR
 
 ```bash
-pnpm typecheck && pnpm lint && pnpm test
+pnpm typecheck && pnpm lint && pnpm deps:check && pnpm test
 pnpm db:test              # if you touched supabase/ (needs the stack running)
 pnpm test:e2e             # needs `pnpm build` and the stack running
 ```

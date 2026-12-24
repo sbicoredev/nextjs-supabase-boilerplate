@@ -52,6 +52,7 @@ are relative to the repository root.
 - [Email](guides/email.md)
 - [Roles and permissions](guides/roles-and-permissions.md)
 - [Theming](guides/theming.md)
+- [Forms](guides/forms.md)
 - [Testing](guides/testing.md)
 
 ## Reference

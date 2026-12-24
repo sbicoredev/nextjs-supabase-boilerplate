@@ -45,7 +45,9 @@ export function useServerAction<TInput, TResult extends ActionResult>(
   const router = useRouter();
 
   return useMutation({
-    mutationFn: action,
+    // Not `mutationFn: action`: TanStack Query calls it as `fn(variables,
+    // context)`, and a Server Action should only ever receive its own input.
+    mutationFn: (input: TInput) => action(input),
     onSuccess: async (result) => {
       if (actionFailed(result)) {
         const message = actionErrorMessage(result);

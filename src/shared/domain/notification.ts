@@ -1,4 +1,4 @@
-export const NOTIFICATION_STATUSES = ["unread", "read"] as const;
+const NOTIFICATION_STATUSES = ["unread", "read"] as const;
 export type NotificationStatus = (typeof NOTIFICATION_STATUSES)[number];
 
 export type ActionStyle = "primary" | "danger" | "default";

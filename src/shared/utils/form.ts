@@ -5,7 +5,7 @@ import { ErrorMessage } from "~/constants/error-message";
 type FieldErrors = Record<string, string[] | undefined>;
 
 /** Maps a flat record of field errors to TanStack Form's per-field error shape. */
-export function mapToFormError(fieldErrors: FieldErrors) {
+function mapToFormError(fieldErrors: FieldErrors) {
   return Object.fromEntries(
     Object.entries(fieldErrors).map(([name, messages]) => [
       name,
@@ -57,3 +57,8 @@ export const submitForm =
     e.stopPropagation();
     form.handleSubmit();
   };
+
+/** "Touched and invalid": when a field should show its error state. */
+export const isFieldInvalid = (field: {
+  state: { meta: { isTouched: boolean; isValid: boolean } };
+}) => field.state.meta.isTouched && !field.state.meta.isValid;

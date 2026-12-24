@@ -116,6 +116,9 @@ See [Rate limiting](rate-limiting.md).
 }
 ```
 
+A redirect counts as `ok: true`, so a successful sign-in isn't logged as a
+failure.
+
 Inputs and results are left out on purpose, because they contain passwords, OTP
 codes and email addresses.
 

@@ -21,7 +21,7 @@ export const updatePasswordSchema = z
       .min(1, "Enter your current password")
       .max(PASSWORD_INPUT_MAX),
     newPassword: passwordValidator,
-    confirmPassword: passwordValidator,
+    confirmPassword: z.string(),
   })
   .refine(
     ({ newPassword, confirmPassword }) => newPassword === confirmPassword,

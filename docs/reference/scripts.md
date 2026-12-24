@@ -27,15 +27,17 @@ should set real environment variables rather than ship a `.env`.
 
 ## Quality
 
-| Script          | Command                 | Description                                                                                        |
-| --------------- | ----------------------- | -------------------------------------------------------------------------------------------------- |
-| `lint`          | `ultracite check`       | Biome lint and format check through Ultracite (also formats Markdown)                              |
-| `lint:fix`      | `ultracite fix`         | Apply fixes                                                                                        |
-| `typecheck`     | `tsc --noEmit`          | TypeScript strict checking                                                                         |
-| `test`          | `vitest run`            | Unit tests, single run                                                                             |
-| `test:watch`    | `vitest`                | Unit tests in watch mode                                                                           |
-| `test:coverage` | `vitest run --coverage` | Unit tests with v8 coverage                                                                        |
-| `test:e2e`      | `playwright test`       | End-to-end tests. Needs a build and a running Supabase stack (see [Testing](../guides/testing.md)) |
+| Script             | Command                       | Description                                                                                        |
+| ------------------ | ----------------------------- | -------------------------------------------------------------------------------------------------- |
+| `lint`             | `ultracite check`             | Biome lint and format check through Ultracite (also formats Markdown)                              |
+| `lint:fix`         | `ultracite fix`               | Apply fixes                                                                                        |
+| `typecheck`        | `tsc --noEmit`                | TypeScript strict checking                                                                         |
+| `test`             | `vitest run`                  | Unit tests, single run                                                                             |
+| `test:watch`       | `vitest`                      | Unit tests in watch mode                                                                           |
+| `test:coverage`    | `vitest run --coverage`       | Unit tests with v8 coverage                                                                        |
+| `test:integration` | `vitest run integration.test` | Integration tests; each file skips unless its variables are set                                    |
+| `deps:check`       | `rev-dep config run`          | Layering, cycles and unused code                                                                   |
+| `test:e2e`         | `playwright test`             | End-to-end tests. Needs a build and a running Supabase stack (see [Testing](../guides/testing.md)) |
 
 ## Supabase and database
 

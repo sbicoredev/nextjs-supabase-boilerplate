@@ -4,7 +4,7 @@
 
 ## Checklist
 
-- [ ] `pnpm typecheck`, `pnpm lint` and `pnpm test` pass (and `pnpm db:test` if you touched `supabase/`)
+- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm deps:check` and `pnpm test` pass (and `pnpm db:test` if you touched `supabase/`)
 - [ ] New or changed behaviour has tests (unit, or e2e for user flows)
 - [ ] New env vars are in `src/shared/env/*`, `.env.example`, the README and `docs/reference/environment-variables.md`
 - [ ] Docs in `docs/` are updated if behaviour, config or commands changed

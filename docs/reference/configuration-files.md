@@ -57,9 +57,11 @@ original author's name and links.
   paths, with a blank line between groups.
 - Barrel files, namespace imports and cognitive complexity are warnings. Existing
   barrels carry a `biome-ignore` comment with the reason.
-- `e2e/` and `scripts/` relax `useTopLevelRegex` and `noAwaitInLoops`.
+- `e2e/`, `scripts/` and test files relax `useTopLevelRegex` and `noAwaitInLoops`.
 - It ignores `node_modules`, `.next`, `dist`, `build`, `public`,
   `supabase/migrations/meta`, `supabase/templates` and `supabase/.temp`.
+
+**`.rev-dep.config.jsonc`** holds the [dependency rules](../architecture/dependency-rules.md).
 
 **`lint-staged`** (in `package.json`) runs `ultracite fix` on staged files, and
 **`.husky/pre-commit`** checks the branch name and then runs `lint-staged`.

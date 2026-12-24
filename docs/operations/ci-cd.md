@@ -4,9 +4,11 @@ The pipeline is `.github/workflows/ci.yaml` (GitHub Actions).
 
 ```mermaid
 flowchart LR
-  Q["quality<br/>typecheck, lint, unit tests"] --> E["database-and-e2e<br/>Supabase stack, pgTAP, Playwright"]
+  Q["quality<br/>typecheck, lint, dependency rules, unit tests"] --> E["database-and-e2e<br/>Supabase stack, pgTAP, Playwright"]
   Q --> S["docker-scan<br/>build image, Trivy"]
   S -->|"pushes only"| P["docker-publish<br/>GHCR"]
+  E --> P
+  A --> P
   B["build"]
   A["audit"]
 ```
@@ -26,19 +28,19 @@ Dockerfile.
 
 ## Jobs
 
-| Job                | Needs         | Runs on       | What it does                                                                                                    |
-| ------------------ | ------------- | ------------- | --------------------------------------------------------------------------------------------------------------- |
-| `quality`          |               | every trigger | `pnpm install --frozen-lockfile`, typecheck, lint, unit tests                                                   |
-| `build`            |               | every trigger | `pnpm build` with `SKIP_ENV_VALIDATION=1`, with a `.next/cache` cache                                           |
-| `database-and-e2e` | `quality`     | every trigger | Starts the Supabase CLI stack, runs pgTAP, builds with real env validation, runs Playwright, uploads the report |
-| `docker-scan`      | `quality`     | every trigger | Builds the app image (`runner` target) and scans it with Trivy                                                  |
-| `docker-publish`   | `docker-scan` | pushes only   | Pushes the app image to GHCR                                                                                    |
-| `audit`            |               | every trigger | `pnpm audit --prod --audit-level high`                                                                          |
+| Job                | Needs                                      | Runs on       | What it does                                                                                                    |
+| ------------------ | ------------------------------------------ | ------------- | --------------------------------------------------------------------------------------------------------------- |
+| `quality`          |                                            | every trigger | `pnpm install --frozen-lockfile`, typecheck, lint, dependency rules, unit tests with coverage                   |
+| `build`            |                                            | every trigger | `pnpm build` with `SKIP_ENV_VALIDATION=1`, with a `.next/cache` cache                                           |
+| `database-and-e2e` | `quality`                                  | every trigger | Starts the Supabase CLI stack, runs pgTAP, builds with real env validation, runs Playwright, uploads the report |
+| `docker-scan`      | `quality`                                  | every trigger | Builds the app image (`runner` target) and scans it with Trivy                                                  |
+| `docker-publish`   | `docker-scan`, `database-and-e2e`, `audit` | pushes only   | Pushes the app image to GHCR                                                                                    |
+| `audit`            |                                            | every trigger | `pnpm audit --prod --audit-level high`                                                                          |
 
 ### `quality` and `build`
 
-`quality` is the fast gate: install, `pnpm run typecheck`, `pnpm run lint` and
-`pnpm run test`. `build` runs `pnpm build` with `SKIP_ENV_VALIDATION=1`, the same way
+`quality` is the fast gate: install, `pnpm run typecheck`, `pnpm run lint`,
+`pnpm run deps:check` and `pnpm run test:coverage`. `build` runs `pnpm build` with `SKIP_ENV_VALIDATION=1`, the same way
 the Dockerfile does, so it needs no secrets and only proves that the build itself
 succeeds. Its `.next/cache` cache is keyed on the lockfile, `src/**`, `public/**` and
 `next.config.ts`.
@@ -94,17 +96,16 @@ run `pnpm db:test && pnpm build && pnpm test:e2e`.
   shown, so a base-image issue you can't patch doesn't block CI.
 - To accept a finding, add its CVE id to `.trivyignore` with a reason and a review
   date.
-- The scanner action is pinned to a full commit SHA (v0.36.0, an immutable release),
-  because its tags were force-pushed to malicious code in March 2026. Verify a new
-  SHA yourself before updating it (for example with
-  `git ls-remote https://github.com/aquasecurity/trivy-action <tag>`), and never
-  point it at a moving tag. This job holds **no registry credentials**.
-- Other third-party actions are pinned by major version, except `pnpm/action-setup`
-  and the scanner, which are pinned by SHA.
+- Every action is pinned to a full commit SHA, with the version in a comment.
+  Tags can be moved: the scanner's were force-pushed to malicious code in March
+  2026. Verify a new SHA yourself before updating it (for example with
+  `git ls-remote https://github.com/aquasecurity/trivy-action <tag>`). The scan
+  job holds **no registry credentials**.
 
 ### Publishing
 
-`docker-publish` runs only after the scan passes, and only on pushes (never on pull
+`docker-publish` runs only after the scan, the database and e2e tests and the audit
+pass, and only on pushes (never on pull
 requests). It logs in to GHCR with `GITHUB_TOKEN` and needs `packages: write`.
 
 | Event          | Tags                          |
@@ -137,14 +138,15 @@ one PR, up to 10 open), GitHub Actions, Docker and docker-compose.
 | ----------- | -------------------------------------- |
 | typecheck   | `pnpm typecheck`                       |
 | lint        | `pnpm lint`                            |
-| unit tests  | `pnpm test`                            |
+| rules       | `pnpm deps:check`                      |
+| unit tests  | `pnpm test:coverage`                   |
 | build       | `SKIP_ENV_VALIDATION=1 pnpm build`     |
 | pgTAP       | `pnpm db:test`                         |
 | e2e         | `pnpm test:e2e`                        |
 | audit       | `pnpm audit --prod --audit-level high` |
 | image build | `pnpm docker:build`                    |
 
-`make ci` runs typecheck, lint, unit tests, the build and the audit, without Docker.
+`make ci` runs typecheck, lint, the dependency rules, unit tests, the build and the audit, without Docker.
 
 ## Changing the pipeline
 

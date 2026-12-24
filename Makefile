@@ -94,8 +94,12 @@ coverage: ## Unit tests with coverage
 e2e: build ## End-to-end tests (builds first; needs 'make supabase-start' and a filled-in .env)
 	$(PNPM) test:e2e
 
+.PHONY: deps-check
+deps-check: ## Architecture and unused-code rules (rev-dep)
+	$(PNPM) deps:check
+
 .PHONY: check
-check: typecheck lint test ## Typecheck, lint and unit tests (run before a PR)
+check: typecheck lint deps-check test ## Typecheck, lint, dependency rules and unit tests (run before a PR)
 
 .PHONY: ci
 ci: check ## Everything CI runs without Docker: check, build without env validation, audit

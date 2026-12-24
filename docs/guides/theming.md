@@ -12,7 +12,7 @@ customizer in the dashboard.
 | Presets               | `src/styles/presets/theme-*.css`, selected with `data-theme-preset` on `<html>`                           |
 | Fonts                 | self-hosted through Fontsource, registered in `src/styles/fonts.css`, listed in `src/shared/lib/fonts.ts` |
 | Dashboard preferences | Zustand store persisted in the `dashboard-theme` cookie                                                   |
-| Server-side render    | `getThemePreference()` reads the cookie so the first paint is correct                                     |
+| Server-side render    | `getThemePreference()` (`~/features/theme/utils`) reads the cookie so the first paint is correct          |
 | Public pages          | `@wrksz/themes` `ThemeProvider` (class `dark` on `<html>`, system aware)                                  |
 
 ```mermaid
