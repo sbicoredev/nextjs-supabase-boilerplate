@@ -28,7 +28,14 @@ jobs:
     name: Typecheck, lint, unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # One date per run, so the image that is published is built like the one scanned.
+    outputs:
+      apt-refresh: ${{ steps.apt.outputs.date }}
     steps:
+      - name: Set the apt refresh date
+        id: apt
+        run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -242,11 +249,13 @@ jobs:
         with:
           context: .
           target: ${{ matrix.target }}
+          pull: true
           load: true
           push: false
           provenance: false
           tags: ${{ env.SCAN_TAG }}
           build-args: |
+            APT_REFRESH=${{ needs.quality.outputs.apt-refresh }}
             NEXT_PUBLIC_APP_URL=${{ vars.NEXT_PUBLIC_APP_URL || 'http://localhost:3000' }}
             NEXT_PUBLIC_APP_NAME=${{ vars.NEXT_PUBLIC_APP_NAME || 'Acme' }}
           cache-from: type=gha,scope=${{ matrix.image }}
@@ -304,7 +313,7 @@ jobs:
     name: Publish ${{ matrix.image }} image to GHCR
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    needs: [ docker-scan, database-and-e2e, audit ]
+    needs: [ quality, docker-scan, database-and-e2e, audit ]
     if: ${{ github.event_name == 'push' }}
     permissions:
       contents: read
@@ -356,6 +365,7 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
+            APT_REFRESH=${{ needs.quality.outputs.apt-refresh }}
             NEXT_PUBLIC_APP_URL=${{ vars.NEXT_PUBLIC_APP_URL || 'http://localhost:3000' }}
             NEXT_PUBLIC_APP_NAME=${{ vars.NEXT_PUBLIC_APP_NAME || 'Acme' }}
           cache-from: type=gha,scope=${{ matrix.image }}

@@ -11,6 +11,10 @@ ARG NODE_VERSION=26.15.0-trixie-slim
 # ============================================
 FROM node:${NODE_VERSION} AS base
 
+# The layer cache would otherwise keep serving old packages, because this
+# command never changes. CI passes today's date to refresh it once a day.
+ARG APT_REFRESH
+
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
