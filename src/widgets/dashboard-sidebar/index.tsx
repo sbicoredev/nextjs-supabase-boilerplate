@@ -1,8 +1,8 @@
 "use client";
 
-import { GalleryVerticalEndIcon } from "lucide-react";
 import Link from "next/link";
 
+import { Logo } from "~/components/logo";
 import {
   Sidebar,
   SidebarContent,
@@ -44,9 +44,7 @@ export const DashboardSidebar = ({
           className="flex gap-2 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
           href="/dashboard"
         >
-          <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-            <GalleryVerticalEndIcon className="size-4" />
-          </div>
+          <Logo className="size-8" />
           <h3>{siteConfig.name}</h3>
         </Link>
       </SidebarHeader>

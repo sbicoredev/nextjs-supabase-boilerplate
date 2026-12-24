@@ -11,7 +11,7 @@ export function FormErrorAlert({
   title?: string;
 }) {
   return (
-    <Alert className="border border-red-500/20 bg-red-500/10">
+    <Alert className="border border-destructive/20 bg-destructive/10">
       <AlertTriangleIcon />
       <AlertTitle>{title}</AlertTitle>
       <AlertDescription>{message}</AlertDescription>

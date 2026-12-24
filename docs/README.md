@@ -1,6 +1,6 @@
 # Documentation
 
-Docs for the Next.js Supabase boilerplate: Supabase Auth, Postgres and Storage
+Docs for Startline, a Next.js starter built on Supabase Auth, Postgres and Storage
 behind a server-only Next.js app, with Drizzle ORM, RLS, next-safe-action,
 Tailwind CSS 4 and shadcn/ui.
 

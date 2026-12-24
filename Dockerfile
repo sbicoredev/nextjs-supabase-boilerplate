@@ -58,7 +58,7 @@ COPY . .
 # can't be changed with `docker run`. Pass them as build args instead
 # (see docker-compose.yaml and `pnpm docker:build`).
 ARG NEXT_PUBLIC_APP_URL=http://localhost:3000
-ARG NEXT_PUBLIC_APP_NAME=Acme
+ARG NEXT_PUBLIC_APP_NAME=Startline
 ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
 ENV NEXT_PUBLIC_APP_NAME=$NEXT_PUBLIC_APP_NAME
 

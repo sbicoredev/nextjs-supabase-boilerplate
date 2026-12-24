@@ -99,10 +99,10 @@ by `next build`, so you can't set them with `docker run -e`. Pass them at build 
 docker build \
   --build-arg NEXT_PUBLIC_APP_URL=https://app.example.com \
   --build-arg NEXT_PUBLIC_APP_NAME="My App" \
-  -t nextjs-supabase-boilerplate .
+  -t startline .
 ```
 
-The defaults are `http://localhost:3000` and `Acme`. Compose reads them from your
+The defaults are `http://localhost:3000` and `Startline`. Compose reads them from your
 shell or `.env` when you use `--build`. `pnpm docker:build` forwards only
 `NEXT_PUBLIC_APP_URL`, so edit the script if you want to add more.
 
@@ -117,8 +117,8 @@ the client bundle. Everything else is supplied when the container starts.
 ## Running the image
 
 ```bash
-docker build -t nextjs-supabase-boilerplate .
-docker run --rm -p 3000:3000 --env-file .env nextjs-supabase-boilerplate
+docker build -t startline .
+docker run --rm -p 3000:3000 --env-file .env startline
 ```
 
 Or use `pnpm docker:build` and `pnpm docker:run`.

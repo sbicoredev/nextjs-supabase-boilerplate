@@ -30,7 +30,7 @@ type SiteConfig = {
  * borrowed identity. Fill in what applies, or run `pnpm init:project`.
  * (The app name, URL and Supabase settings come from environment variables.)
  */
-const name = clientEnv.NEXT_PUBLIC_APP_NAME ?? "Acme";
+const name = clientEnv.NEXT_PUBLIC_APP_NAME ?? "Startline";
 
 export const siteConfig: SiteConfig = {
   name,

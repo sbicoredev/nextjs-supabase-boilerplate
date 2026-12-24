@@ -105,21 +105,21 @@ the container. See [Docker](../operations/docker.md#environment-files).
 Override them on the command line (`make docker-build IMAGE=my-app`) or in the
 environment.
 
-| Variable               | Default                       | Used by                                                         |
-| ---------------------- | ----------------------------- | --------------------------------------------------------------- |
-| `PNPM`                 | `pnpm`                        | every pnpm-based target                                         |
-| `COMPOSE`              | `docker compose`              | compose targets (set to `docker-compose` for the legacy binary) |
-| `IMAGE`                | `nextjs-supabase-boilerplate` | `docker-build`, `docker-run`                                    |
-| `NEXT_PUBLIC_APP_URL`  | `http://localhost:3000`       | `docker-build` (baked into the bundle)                          |
-| `NEXT_PUBLIC_APP_NAME` | `Acme`                        | `docker-build` (baked into the bundle)                          |
-| `CONFIRM`              | empty                         | set to `1` to skip the `db-reset` prompt                        |
-| `APP_DB_PASSWORD`      |                               | `db-app-password`: the new `app_server` password                |
-| `c`                    |                               | `ui-add`: component name                                        |
-| `s`                    | empty                         | `docker-logs`: service name                                     |
+| Variable               | Default                 | Used by                                                         |
+| ---------------------- | ----------------------- | --------------------------------------------------------------- |
+| `PNPM`                 | `pnpm`                  | every pnpm-based target                                         |
+| `COMPOSE`              | `docker compose`        | compose targets (set to `docker-compose` for the legacy binary) |
+| `IMAGE`                | `startline`             | `docker-build`, `docker-run`                                    |
+| `NEXT_PUBLIC_APP_URL`  | `http://localhost:3000` | `docker-build` (baked into the bundle)                          |
+| `NEXT_PUBLIC_APP_NAME` | `Startline`             | `docker-build` (baked into the bundle)                          |
+| `CONFIRM`              | empty                   | set to `1` to skip the `db-reset` prompt                        |
+| `APP_DB_PASSWORD`      |                         | `db-app-password`: the new `app_server` password                |
+| `c`                    |                         | `ui-add`: component name                                        |
+| `s`                    | empty                   | `docker-logs`: service name                                     |
 
 `docker-build` differs from `pnpm docker:build` in one way: the make target also
 forwards `NEXT_PUBLIC_APP_NAME`, while the pnpm script forwards only
-`NEXT_PUBLIC_APP_URL`. Both tag the image `nextjs-supabase-boilerplate` (run
+`NEXT_PUBLIC_APP_URL`. Both tag the image `startline` (run
 `pnpm init:project` to rename it).
 
 ## Adding a target

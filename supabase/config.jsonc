@@ -2,7 +2,7 @@
 // Omitted keys keep the CLI defaults. https://supabase.com/docs/guides/local-development/cli/config
 {
   "$schema": "https://supabase.com/schemas/config/v1.json",
-  "project_id": "nextjs-supabase-boilerplate",
+  "project_id": "startline",
 
   "api": {
     "enabled": true,

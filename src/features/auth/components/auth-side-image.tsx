@@ -1,7 +1,7 @@
 import Image from "next/image";
 
 /**
- * Decorative panel beside the auth forms. Replace `/assets/placeholder.svg`
+ * Decorative panel beside the auth forms. Replace `/assets/auth-side.svg`
  * with your own artwork. `alt=""` because it carries no information.
  */
 export function AuthSideImage() {
@@ -9,9 +9,9 @@ export function AuthSideImage() {
     <div aria-hidden="true" className="relative hidden bg-muted md:block">
       <Image
         alt=""
-        className="absolute inset-0 h-full w-full object-cover dark:brightness-[0.2] dark:grayscale"
+        className="absolute inset-0 h-full w-full object-cover"
         height={500}
-        src="/assets/placeholder.svg"
+        src="/assets/auth-side.svg"
         width={500}
       />
     </div>

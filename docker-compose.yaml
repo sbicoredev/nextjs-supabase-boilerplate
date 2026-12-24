@@ -9,14 +9,14 @@
 # database role to be set up (see README, "Run the image").
 services:
   app:
-    container_name: ${APP_PREFIX:-nextjs-supabase-boilerplate}-app
+    container_name: ${APP_PREFIX:-startline}-app
     build:
       context: .
       dockerfile: Dockerfile
       args:
         # Inlined into the client bundle at build time (see Dockerfile).
         NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
-        NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-Acme}
+        NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-Startline}
     restart: unless-stopped
     env_file:
       - .env
@@ -43,7 +43,7 @@ services:
       - app # `docker compose up` (no profile) starts only the Redis services.
 
   valkey:
-    container_name: ${APP_PREFIX:-nextjs-supabase-boilerplate}-valkey
+    container_name: ${APP_PREFIX:-startline}-valkey
     image: valkey/valkey:9.2.0-alpine
     healthcheck:
       test: [ "CMD-SHELL", "valkey-cli ping | grep -q PONG || exit 1" ]
@@ -63,7 +63,7 @@ services:
   # src/server/rate-limit code works unchanged against local Redis.
   # https://github.com/hiett/serverless-redis-http
   redis-http-proxy:
-    container_name: ${APP_PREFIX:-nextjs-supabase-boilerplate}-redis-http-proxy
+    container_name: ${APP_PREFIX:-startline}-redis-http-proxy
     image: hiett/serverless-redis-http:0.0.10
     depends_on:
       valkey:

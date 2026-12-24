@@ -68,13 +68,13 @@ export function Overview() {
               axisLine={false}
               dataKey="name"
               fontSize={12}
-              stroke="#888888"
+              stroke="var(--muted-foreground)"
               tickLine={false}
             />
             <YAxis
               axisLine={false}
               fontSize={12}
-              stroke="#888888"
+              stroke="var(--muted-foreground)"
               tickFormatter={(value) => `$${value}`}
               tickLine={false}
             />

@@ -1,9 +1,17 @@
-# Next.js Supabase Boilerplate
+# Startline
 
-A Next.js 16 starter built on Supabase for Auth, Postgres and Storage. On the
+Startline is a Next.js 16 starter built on Supabase for Auth, Postgres and Storage. On the
 server it uses Drizzle ORM and next-safe-action, and the database itself decides
 who can see or change what through row level security (RLS). The front end uses
 Tailwind CSS 4 and shadcn/ui, and tests run on Vitest, Playwright and pgTAP.
+
+![Startline home page with local setup commands](docs/images/home.png)
+
+## Screenshots
+
+| Sign in (light)                                                   | Sign up (dark)                                       |
+| ----------------------------------------------------------------- | ---------------------------------------------------- |
+| ![Sign-in form beside the Startline mark](docs/images/signin.png) | ![Sign-up form in dark mode](docs/images/signup.png) |
 
 ## Documentation
 

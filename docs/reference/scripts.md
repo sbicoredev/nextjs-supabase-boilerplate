@@ -67,12 +67,12 @@ without resetting, use `pnpm exec supabase migration up`. There's no
 
 ## Docker
 
-| Script         | Description                                                                                                              |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `docker:up`    | `docker compose up -d`: Valkey and the Redis REST shim (the app is behind a profile)                                     |
-| `docker:down`  | `docker compose down`                                                                                                    |
-| `docker:build` | Build the app image as `nextjs-supabase-boilerplate`, forwarding `NEXT_PUBLIC_APP_URL` (default `http://localhost:3000`) |
-| `docker:run`   | Run that image on port 3000 with `--env-file .env`                                                                       |
+| Script         | Description                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------------ |
+| `docker:up`    | `docker compose up -d`: Valkey and the Redis REST shim (the app is behind a profile)                   |
+| `docker:down`  | `docker compose down`                                                                                  |
+| `docker:build` | Build the app image as `startline`, forwarding `NEXT_PUBLIC_APP_URL` (default `http://localhost:3000`) |
+| `docker:run`   | Run that image on port 3000 with `--env-file .env`                                                     |
 
 See [Docker](../operations/docker.md) for the compose profile and for why
 `docker run --env-file` needs some care.
