@@ -21,18 +21,24 @@ function repo(): FileSystem & { files: Map<string, string> } {
       "package.json",
       `{"name": "${TEMPLATE_SLUG}", "x": "docker build -t ${TEMPLATE_SLUG} ."}`,
     ],
-    ["Makefile", `IMAGE ?= ${TEMPLATE_SLUG}\nNEXT_PUBLIC_APP_NAME ?= Acme`],
-    ["docker-compose.yaml", `name: \${APP_PREFIX:-${TEMPLATE_SLUG}}-app\nAcme`],
+    [
+      "Makefile",
+      `IMAGE ?= ${TEMPLATE_SLUG}\nNEXT_PUBLIC_APP_NAME ?= Startline`,
+    ],
+    [
+      "docker-compose.yaml",
+      `name: \${APP_PREFIX:-${TEMPLATE_SLUG}}-app\nStartline`,
+    ],
     [
       ".env.example",
-      `NEXT_PUBLIC_APP_NAME=Acme\n# APP_PREFIX=${TEMPLATE_SLUG}`,
+      `NEXT_PUBLIC_APP_NAME=Startline\n# APP_PREFIX=${TEMPLATE_SLUG}`,
     ],
-    [".github/workflows/ci.yaml", `tag: ${TEMPLATE_SLUG}\nAPP: Acme`],
+    [".github/workflows/ci.yaml", `tag: ${TEMPLATE_SLUG}\nAPP: Startline`],
     ["supabase/config.jsonc", `"project_id": "${TEMPLATE_SLUG}"`],
-    ["Dockerfile", "ARG NEXT_PUBLIC_APP_NAME=Acme"],
+    ["Dockerfile", "ARG NEXT_PUBLIC_APP_NAME=Startline"],
     [
       "src/configs/site-config.ts",
-      `const name = x ?? "Acme";\n  owner: { name },\n  links: {},\n  legal: {},`,
+      `const name = x ?? "Startline";\n  owner: { name },\n  links: {},\n  legal: {},`,
     ],
     [
       "LICENSE",
@@ -70,7 +76,7 @@ describe("init:project rules", () => {
         continue;
       }
       expect(content, file).not.toContain(TEMPLATE_SLUG);
-      expect(content, file).not.toMatch(/\bAcme\b/u);
+      expect(content, file).not.toMatch(/\bStartline\b/u);
     }
     expect(fileSystem.files.get("package.json")).toContain('"name": "my-app"');
     expect(fileSystem.files.get(".env.example")).toContain(

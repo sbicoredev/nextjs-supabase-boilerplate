@@ -4,8 +4,8 @@
  * CLI in ../init-project.ts only reads and writes the files.
  */
 
-export const TEMPLATE_SLUG = "nextjs-supabase-boilerplate";
-const TEMPLATE_BRAND = "Acme";
+export const TEMPLATE_SLUG = "startline";
+const TEMPLATE_BRAND = "Startline";
 
 export type InitOptions = {
   /** npm package / Docker image / compose prefix, e.g. "my-app". */

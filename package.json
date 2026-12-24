@@ -1,7 +1,7 @@
 {
   "name": "startline",
   "version": "0.0.1",
-  "description": "Next.js + Supabase boilerplate",
+  "description": "Startline: a Next.js + Supabase starter",
   "author": "Sajid",
   "private": true,
   "license": "MIT",

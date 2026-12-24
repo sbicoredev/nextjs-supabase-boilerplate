@@ -33,6 +33,6 @@ describe("robots", () => {
 
 describe("manifest", () => {
   it("is driven by the site config, not hard-coded names", () => {
-    expect(manifest().name).toBe("Acme");
+    expect(manifest().name).toBe("Startline");
   });
 });

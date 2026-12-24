@@ -25,10 +25,9 @@ type SiteConfig = {
 };
 
 /**
- * The only place that holds who "you" are. The defaults are deliberately
- * neutral: a fresh fork shows no personal links, no placeholder pages and no
- * borrowed identity. Fill in what applies, or run `pnpm init:project`.
- * (The app name, URL and Supabase settings come from environment variables.)
+ * The only place that holds who "you" are. Replace these details if you fork
+ * the project. (The app name, URL and Supabase settings come from environment
+ * variables.)
  */
 const name = clientEnv.NEXT_PUBLIC_APP_NAME ?? "Startline";
 
@@ -42,8 +41,15 @@ export const siteConfig: SiteConfig = {
     currentYear === websiteLaunchYear
       ? currentYear
       : `${websiteLaunchYear}-${currentYear}`,
-  owner: { name },
-  links: {},
+  owner: { name: "Sajid", url: "https://github.com/sbicoredev" },
+  links: {
+    github: "https://github.com/sbicoredev",
+    x: "https://x.com/sbicoredev",
+    linkedin: "https://linkedin.com/in/sbicoredev",
+    email: "sbicoredev@gmail.com",
+  },
+  xHandle: "sbicoredev",
+  repoUrl: "https://github.com/sbicoredev/nextjs-supabase-boilerplate",
   legal: {},
   footerLinks: [],
 };
